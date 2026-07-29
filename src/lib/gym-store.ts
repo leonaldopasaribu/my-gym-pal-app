@@ -325,14 +325,14 @@ export function useRestDays() {
     refresh();
   }, [refresh]);
 
-  const addRestDay = async (date: string, note?: string) => {
+  const addRestDay = async (date: Date, note?: string) => {
     if (!user) return;
     await supabase
       .from('rest_days')
       .upsert(
-        { user_id: user.id, date, note: note ?? null },
+        { user_id: user.id, date: date.toISOString().slice(0, 10), note: note ?? null },
         { onConflict: 'user_id,date' }
-      );
+      ).throwOnError();
     await refresh();
   };
 

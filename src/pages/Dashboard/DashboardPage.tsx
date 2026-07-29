@@ -86,10 +86,19 @@ export function DashboardPage() {
   const maxCount = Math.max(1, ...days.map((d) => d.count));
 
   const handleMarkRest = async () => {
-    await addRestDay(today, restNote.trim() || undefined);
-    setRestNote('');
-    setRestOpen(false);
-    toast.success('Rest day logged. Recovery is part of progress 💪');
+    try {
+      // Example: await addRestDay(new Date('2026-07-28'), restNote.trim() || undefined);
+      await addRestDay(new Date(today), restNote.trim() || undefined);
+
+      setRestNote(restNote.trim() || '');
+      setRestOpen(false);
+
+      toast.success('Rest day logged. Recovery is part of progress 💪');
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'Failed to save rest day.'
+      );
+    }
   };
 
   const handleUnmarkRest = async () => {
