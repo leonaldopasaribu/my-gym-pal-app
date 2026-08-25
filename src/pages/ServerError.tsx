@@ -10,7 +10,7 @@ interface ServerErrorProps {
   maintenance?: boolean;
 }
 
-const ServerError = ({ maintenance = false }: ServerErrorProps) => {
+const ServerErrorPage = ({ maintenance = false }: ServerErrorProps) => {
   const navigate = useNavigate();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [retrying, setRetrying] = useState(false);
@@ -153,4 +153,4 @@ const ServerError = ({ maintenance = false }: ServerErrorProps) => {
   );
 };
 
-export default ServerError;
+export default ServerErrorPage;

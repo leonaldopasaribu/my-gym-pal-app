@@ -24,7 +24,7 @@ import { ExerciseManagerPage } from './pages/ExerciseManager/ExerciseManagerPage
 import { PersonalRecordsPage } from './pages/PersonalRecords/PersonalRecordsPage.tsx';
 import { ProgressViewPage } from './pages/ProgressView/ProgressViewPage.tsx';
 import { WorkoutLoggerPage } from './pages/WorkoutLogger/WorkoutLoggerPage.tsx';
-import ServerError from './pages/ServerError.tsx';
+import ServerErrorPage from './pages/ServerError.tsx';
 
 const queryClient = new QueryClient();
 
@@ -58,16 +58,18 @@ const App = () => (
           <AuthProvider>
             <Routes>
               {/* <Route path={ROUTE_URL.AUTH} element={<AuthPage />} /> */}
-              <Route path={ROUTE_URL.AUTH} element={<ServerError />} />
+              <Route path={ROUTE_URL.AUTH} element={<ServerErrorPage />} />
               <Route
                 path={ROUTE_URL.DASHBOARD}
                 element={
                   <ProtectedRoute>
-                    <Index />
+                    {/* <Index /> */}
+                    <ServerErrorPage />
                   </ProtectedRoute>
                 }
               >
-                <Route index element={<DashboardPage />} />
+                {/* <Route index element={<DashboardPage />} /> */}
+                <Route index element={<ServerErrorPage />} />
                 <Route
                   path={ROUTE_URL.WORKOUT_LOGGER}
                   element={<WorkoutLoggerPage />}
@@ -86,7 +88,7 @@ const App = () => (
                 />
                 <Route path={ROUTE_URL.AI_COACH} element={<AICoachPage />} />
               </Route>
-              <Route path={ROUTE_URL.SERVER_ERROR} element={<ServerError />} />
+              <Route path={ROUTE_URL.SERVER_ERROR} element={<ServerErrorPage />} />
 
               <Route
                 path={ROUTE_URL.WORKOUTS}
