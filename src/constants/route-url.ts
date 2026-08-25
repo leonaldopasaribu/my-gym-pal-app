@@ -7,4 +7,5 @@ export const ROUTE_URL = {
   PROGRESS_VIEW: '/progress-view',
   PERSONAL_RECORDS: '/personal-records',
   AI_COACH: '/ai-coach',
+  SERVER_ERROR: '/server-error',
 };
