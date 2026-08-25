@@ -57,7 +57,8 @@ const App = () => (
           <ScrollToTop />
           <AuthProvider>
             <Routes>
-              <Route path={ROUTE_URL.AUTH} element={<AuthPage />} />
+              {/* <Route path={ROUTE_URL.AUTH} element={<AuthPage />} /> */}
+              <Route path={ROUTE_URL.AUTH} element={<ServerError />} />
               <Route
                 path={ROUTE_URL.DASHBOARD}
                 element={
