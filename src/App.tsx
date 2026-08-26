@@ -28,6 +28,9 @@ import ServerErrorPage from './pages/ServerError.tsx';
 
 const queryClient = new QueryClient();
 
+// TODO: In the future, we can use feature flag dari Supabase
+const isUnderMaintenance = false;
+
 function ScrollToTop() {
   const { pathname } = useLocation();
 
@@ -47,6 +50,62 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function AppRoutes() {
+  if (isUnderMaintenance) {
+    return (
+      <Routes>
+        <Route path="*" element={<ServerErrorPage />} />
+      </Routes>
+    );
+  }
+
+  return (
+    <AuthProvider>
+      <Routes>
+        <Route path={ROUTE_URL.AUTH} element={<AuthPage />} />
+        <Route
+          path={ROUTE_URL.DASHBOARD}
+          element={
+            <ProtectedRoute>
+              <Index />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<DashboardPage />} />
+          <Route
+            path={ROUTE_URL.WORKOUT_LOGGER}
+            element={<WorkoutLoggerPage />}
+          />
+          <Route
+            path={ROUTE_URL.EXERCISE_MANAGER}
+            element={<ExerciseManagerPage />}
+          />
+          <Route
+            path={ROUTE_URL.PROGRESS_VIEW}
+            element={<ProgressViewPage />}
+          />
+          <Route
+            path={ROUTE_URL.PERSONAL_RECORDS}
+            element={<PersonalRecordsPage />}
+          />
+          <Route path={ROUTE_URL.AI_COACH} element={<AICoachPage />} />
+        </Route>
+        <Route path={ROUTE_URL.SERVER_ERROR} element={<ServerErrorPage />} />
+
+        <Route
+          path={ROUTE_URL.WORKOUTS}
+          element={
+            <ProtectedRoute>
+              <Workouts />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </AuthProvider>
+  );
+}
+
 const App = () => (
   <>
     <QueryClientProvider client={queryClient}>
@@ -55,52 +114,7 @@ const App = () => (
         <Sonner position="top-center" />
         <BrowserRouter>
           <ScrollToTop />
-          <AuthProvider>
-            <Routes>
-              {/* <Route path={ROUTE_URL.AUTH} element={<AuthPage />} /> */}
-              <Route path={ROUTE_URL.AUTH} element={<ServerErrorPage />} />
-              <Route
-                path={ROUTE_URL.DASHBOARD}
-                element={
-                  <ProtectedRoute>
-                    {/* <Index /> */}
-                    <ServerErrorPage />
-                  </ProtectedRoute>
-                }
-              >
-                {/* <Route index element={<DashboardPage />} /> */}
-                <Route index element={<ServerErrorPage />} />
-                <Route
-                  path={ROUTE_URL.WORKOUT_LOGGER}
-                  element={<WorkoutLoggerPage />}
-                />
-                <Route
-                  path={ROUTE_URL.EXERCISE_MANAGER}
-                  element={<ExerciseManagerPage />}
-                />
-                <Route
-                  path={ROUTE_URL.PROGRESS_VIEW}
-                  element={<ProgressViewPage />}
-                />
-                <Route
-                  path={ROUTE_URL.PERSONAL_RECORDS}
-                  element={<PersonalRecordsPage />}
-                />
-                <Route path={ROUTE_URL.AI_COACH} element={<AICoachPage />} />
-              </Route>
-              <Route path={ROUTE_URL.SERVER_ERROR} element={<ServerErrorPage />} />
-
-              <Route
-                path={ROUTE_URL.WORKOUTS}
-                element={
-                  <ProtectedRoute>
-                    <Workouts />
-                  </ProtectedRoute>
-                }
-              />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </AuthProvider>
+          <AppRoutes />
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>
