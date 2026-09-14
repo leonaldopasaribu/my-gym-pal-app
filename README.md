@@ -12,7 +12,7 @@ A modern, responsive gym tracking and progressive overload PWA built with React,
 - 🏆 **Level & Rank System** - 11-tier progression system (Noob → Olympian) with animated progress tracking
 - 📤 **Shareable Workout Cards** - Export workout summaries as PNG images
 - 📱 **Installable PWA** - Fully responsive with offline-friendly, app-like experience on mobile and desktop
-- 🎨 **Mono+ Dark Theme** - Space Grotesk + JetBrains Mono, deep blacks, glass surfaces
+- 🎨 **Mono+ Light Theme** - Space Grotesk + JetBrains Mono, clean whites, glass surfaces
 
 ## 📸 Screenshots
 

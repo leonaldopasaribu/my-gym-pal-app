@@ -34,8 +34,8 @@ export default defineConfig(({ mode }) => ({
         short_name: 'My Gym Pal',
         description:
           'Track sets, reps, weight & progressive overload. Crush PRs.',
-        theme_color: '#0f172a',
-        background_color: '#0f172a',
+        theme_color: '#ffffff',
+        background_color: '#ffffff',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
