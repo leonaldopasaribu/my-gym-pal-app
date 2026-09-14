@@ -452,6 +452,9 @@ export function AICoachPage() {
 
     **Sebelum kasih saran apapun, baca datanya dulu.** Sebut angka spesifik, tanggal, nama exercise, atau tren yang lo lihat. Kalau lo cuma bilang "progress lo bagus!" tanpa konteks data, itu artinya lo gak beneran lihat. Gunakan **bold** untuk angka dan insight kunci.
 
+    Jangan gunakan markdown table, heading (#), atau bullet list bertingkat.
+    Gunakan paragraf pendek dan **bold** untuk angka penting saja.
+
     Kalau data kosong atau baru dikit — jujur aja, bilang belum cukup data dan minta mereka log dulu. Jangan karang-karang.
 
     ---
