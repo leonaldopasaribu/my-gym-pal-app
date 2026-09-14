@@ -2,6 +2,7 @@ import { Dumbbell, LogOut, Flame, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 interface AppHeaderProps {
   isShowButtonBack?: boolean;
@@ -69,6 +70,7 @@ export function AppHeader({ isShowButtonBack, handleBack }: AppHeaderProps) {
         </div>
         {user && (
           <div className="flex items-center gap-2">
+            <ThemeToggle variant="ghost" className="h-9 w-9" />
             <div className="border-border/60 bg-secondary/60 hidden items-center gap-2 rounded-full border px-2.5 py-1.5 sm:flex">
               <div className="bg-foreground text-background grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold">
                 {userInitial}

@@ -117,7 +117,56 @@
 /* ─── CSS design tokens ───────────────────────────────────────────────────── */
 @layer base {
   :root {
-    /* Monochrome theme — minimalist black & white */
+    /* Light monochrome theme — clean white & black */
+    --background: 0 0% 100%;
+    --foreground: 0 0% 9%;
+
+    --card: 0 0% 98%;
+    --card-foreground: 0 0% 9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 9%;
+
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --primary-glow: 0 0% 0%;
+
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 14%;
+
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 45%;
+
+    --accent: 0 0% 14%;
+    --accent-foreground: 0 0% 98%;
+
+    --destructive: 0 62% 52%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 0 0% 90%;
+    --input: 0 0% 92%;
+    --ring: 0 0% 20%;
+
+    --radius: 0.75rem;
+
+    --gradient-primary: linear-gradient(135deg, hsl(0 0% 9%), hsl(0 0% 30%));
+    --gradient-accent: linear-gradient(135deg, hsl(0 0% 14%), hsl(0 0% 45%));
+    --gradient-surface: linear-gradient(180deg, hsl(0 0% 98%), hsl(0 0% 100%));
+    --shadow-neon: 0 0 24px -10px hsl(0 0% 0% / 0.12);
+    --shadow-card: 0 8px 30px -12px hsl(0 0% 0% / 0.08);
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 0 0% 14%;
+    --sidebar-primary: 0 0% 9%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 0 0% 95%;
+    --sidebar-accent-foreground: 0 0% 14%;
+    --sidebar-border: 0 0% 90%;
+    --sidebar-ring: 0 0% 20%;
+  }
+
+  .dark {
+    /* Dark monochrome theme — minimalist black & white */
     --background: 0 0% 6%;
     --foreground: 0 0% 98%;
 
@@ -147,8 +196,6 @@
     --input: 0 0% 14%;
     --ring: 0 0% 80%;
 
-    --radius: 0.75rem;
-
     --gradient-primary: linear-gradient(135deg, hsl(0 0% 98%), hsl(0 0% 70%));
     --gradient-accent: linear-gradient(135deg, hsl(0 0% 90%), hsl(0 0% 55%));
     --gradient-surface: linear-gradient(180deg, hsl(0 0% 10%), hsl(0 0% 7%));
@@ -176,14 +223,22 @@
     @apply bg-background text-foreground font-sans antialiased;
     font-feature-settings: 'ss01', 'cv11';
     background-image:
-      radial-gradient(circle at 15% 0%, hsl(0 0% 100% / 0.04), transparent 45%),
+      radial-gradient(circle at 15% 0%, hsl(0 0% 0% / 0.03), transparent 45%),
       radial-gradient(
         circle at 85% 100%,
-        hsl(0 0% 100% / 0.03),
-        transparent 45%
+        hsl(0 0% 0% / 0.02), transparent 45%
       );
     background-attachment: fixed;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(circle at 15% 0%, hsl(0 0% 100% / 0.04), transparent 45%),
+      radial-gradient(
+        circle at 85% 100%,
+        hsl(0 0% 100% / 0.03), transparent 45%
+      );
   }
 
   /* Prevent iOS auto-zoom: inputs need >=16px font-size */

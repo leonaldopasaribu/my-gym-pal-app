@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { ROUTE_URL } from '@/constants/route-url';
 import { useState, useEffect, useRef } from 'react';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import AppFooter from '@/components/AppFooter';
 import { useAuth } from '@/hooks/use-auth';
 
@@ -266,6 +267,10 @@ const Index = () => {
               )}
             </NavLink>
           ))}
+          <div className="flex flex-col items-center justify-center gap-1.5 py-4 text-[11px] tracking-wider uppercase">
+            <ThemeToggle variant="outline" className="h-10 w-10 rounded-full border-border/60" />
+            <span className="text-muted-foreground">Theme</span>
+          </div>
         </div>
         <div
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
