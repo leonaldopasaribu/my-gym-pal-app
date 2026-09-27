@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -62,13 +62,14 @@ export function ExercisePicker({
 
   const selectedEx = exerciseId ? exMap[exerciseId] : null;
 
-  useEffect(() => {
-    if (open) {
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    if (nextOpen) {
       setStep('muscle');
       setSelectedGroup(null);
       setSearch('');
     }
-  }, [open]);
+  };
 
   const allOrdered = useMemo(
     () => orderedExerciseIds.map((id) => exMap[id]).filter(Boolean),
@@ -126,7 +127,7 @@ export function ExercisePicker({
   const title = step === 'exercise' ? selectedGroup : 'Select Muscle Group';
 
   return (
-    <Drawer open={open} onOpenChange={setOpen}>
+    <Drawer open={open} onOpenChange={handleOpenChange}>
       <DrawerTrigger asChild>
         <button
           type="button"
