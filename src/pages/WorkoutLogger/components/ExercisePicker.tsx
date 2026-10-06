@@ -26,6 +26,10 @@ import { MuscleGroup } from '@/lib/gym-types';
 
 type MuscleTarget = NonNullable<IModelProps['data']>[number]['muscles'][number];
 
+const PRIMARY_HEX = '#f97316';
+
+const BODY_HEX = '#3f3f46';
+
 const MUSCLE_TARGETS: Record<MuscleGroup, MuscleTarget[]> = {
   Chest: ['chest'],
   Back: ['upper-back', 'lower-back', 'trapezius'],
@@ -235,17 +239,18 @@ export function ExercisePicker({
                     )}
                   >
                     <div className="border-border/40 bg-card/60 relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl border p-1">
-                      <div className="flex h-full w-full items-center justify-center opacity-85 transition-opacity group-hover:opacity-100">
+                      <div className="flex h-full w-full items-center justify-center">
                         <Model
                           type={isBackView ? 'posterior' : 'anterior'}
-                          style={{ width: '85%', height: '85%' }}
+                          style={{ width: '100%', height: '100%' }}
+                          bodyColor={BODY_HEX}
                           data={[
                             {
                               name: group,
                               muscles: targetMuscles,
                             },
                           ]}
-                          highlightedColors={['hsl(var(--primary))']}
+                          highlightedColors={[PRIMARY_HEX, PRIMARY_HEX]}
                         />
                       </div>
                       <span className="text-muted-foreground/60 absolute right-1.5 bottom-1 font-mono text-[8px] tracking-wider uppercase">
