@@ -56,4 +56,20 @@ export class Utils {
       speed: last?.speed ?? undefined,
     };
   }
+
+  static getGreeting = () => {
+    const MORNING_START = 4;
+    const AFTERNOON_START = 11;
+    const EVENING_START = 15;
+    const NIGHT_START = 19;
+
+    const hour = new Date().getHours();
+
+    if (hour < MORNING_START) return 'Grinding late';
+    if (hour < AFTERNOON_START) return 'Good morning';
+    if (hour < EVENING_START) return 'Good afternoon';
+    if (hour < NIGHT_START) return 'Good evening';
+
+    return 'Good night';
+  };
 }

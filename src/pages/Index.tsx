@@ -14,6 +14,7 @@ import { useState, useEffect, useRef } from 'react';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import AppFooter from '@/components/AppFooter';
 import { useAuth } from '@/hooks/use-auth';
+import { Utils } from '@/lib/utils';
 
 const NAV_ITEMS = [
   {
@@ -69,15 +70,6 @@ type IndicatorRect = {
   top: number;
   width: number;
   height: number;
-};
-
-const getGreeting = () => {
-  const hour = new Date().getHours();
-  if (hour < 4) return 'Grinding late';
-  if (hour < 11) return 'Good morning';
-  if (hour < 15) return 'Good afternoon';
-  if (hour < 19) return 'Good evening';
-  return 'Good night';
 };
 
 const Index = () => {
@@ -143,7 +135,7 @@ const Index = () => {
             <div className="border-primary/20 bg-primary/5 mb-4 inline-flex items-center gap-1.5 rounded-full border px-3 py-1">
               <Sparkles className="text-primary h-3 w-3" />
               <p className="text-primary font-mono text-[11px] tracking-wide sm:text-xs">
-                {getGreeting()}, {displayName}
+                {Utils.getGreeting()}, {displayName}
               </p>
             </div>
 
@@ -267,10 +259,6 @@ const Index = () => {
               )}
             </NavLink>
           ))}
-          <div className="flex flex-col items-center justify-center gap-1.5 py-4 text-[11px] tracking-wider uppercase">
-            <ThemeToggle variant="outline" className="h-10 w-10 rounded-full border-border/60" />
-            <span className="text-muted-foreground">Theme</span>
-          </div>
         </div>
         <div
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
