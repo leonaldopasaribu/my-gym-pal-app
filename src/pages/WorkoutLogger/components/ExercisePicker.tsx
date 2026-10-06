@@ -259,10 +259,10 @@ export function ExercisePicker({
                     </div>
 
                     <div className="flex w-full flex-col items-center px-1">
-                      <span className="w-full truncate text-xs leading-tight font-semibold">
+                      <span className="w-full truncate text-xs leading-tight font-semibold md:text-base">
                         {group}
                       </span>
-                      <span className="text-muted-foreground font-mono text-[10px]">
+                      <span className="text-muted-foreground font-mono text-[10px] md:text-xs">
                         {count} {count === 1 ? 'Exercise' : 'Exercises'}
                       </span>
                     </div>
