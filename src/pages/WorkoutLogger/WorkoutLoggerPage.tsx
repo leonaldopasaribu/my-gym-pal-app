@@ -27,6 +27,7 @@ import type { WorkoutEntry, WorkoutSet } from '@/lib/gym-types';
 import { toast } from 'sonner';
 import { cn, Utils } from '@/lib/utils';
 import { Loading } from '@/components/ui/loading';
+import { Skeleton } from '@/components/ui/skeleton';
 import { WorkoutUtil } from '../../lib/workout-util';
 import { DatePicker } from '@/components/Datepicker';
 import { LastSessionCard } from './components/LastSessionCard';
@@ -77,7 +78,9 @@ export function WorkoutLoggerPage() {
     }
   }, [isCardio, editingWorkoutId]);
 
-  const { lastSession } = useLastSession(exerciseId || null);
+  const { lastSession, isLoading: isLoadingLastSession } = useLastSession(
+    exerciseId || null
+  );
 
   const updateSet = (id: string, patch: Partial<WorkoutSet>) =>
     setSets((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
@@ -221,6 +224,12 @@ export function WorkoutLoggerPage() {
 
   const deleteTargetEx = deleteTarget ? exMap[deleteTarget.exerciseId] : null;
 
+  // Initial load: show a page-shaped skeleton instead of a half-empty form
+  // and a misleading "No exercises yet" empty state.
+  if (isLoadingExercises) {
+    return <WorkoutLoggerSkeleton />;
+  }
+
   return (
     <div className="space-y-5">
       <div>
@@ -254,12 +263,30 @@ export function WorkoutLoggerPage() {
             </div>
 
             {/* Last session hint */}
-            {lastSession && (
-              <LastSessionCard
-                lastSession={lastSession}
-                isCardio={isCardio}
-                onCopy={prefillFromLast}
-              />
+            {isLoadingLastSession && exerciseId ? (
+              <div className="border-border/60 bg-secondary/40 space-y-3 rounded-xl border p-4">
+                <div className="flex items-center gap-2">
+                  <Skeleton className="h-3.5 w-3.5 rounded" />
+                  <div className="space-y-1">
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className="h-2.5 w-16" />
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <Skeleton className="h-5 w-14 rounded" />
+                  <Skeleton className="h-5 w-14 rounded" />
+                  <Skeleton className="h-5 w-14 rounded" />
+                </div>
+                <Skeleton className="h-9 w-full rounded" />
+              </div>
+            ) : (
+              lastSession && (
+                <LastSessionCard
+                  lastSession={lastSession}
+                  isCardio={isCardio}
+                  onCopy={prefillFromLast}
+                />
+              )
             )}
 
             {/* Date picker */}
@@ -699,6 +726,74 @@ function RowStepper({
         >
           <Plus className="h-4 w-4" />
         </Button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Page-level loading skeleton ──────────────────────────────────────────────
+
+function WorkoutLoggerSkeleton() {
+  return (
+    <div className="space-y-5" aria-busy="true" aria-live="polite">
+      {/* Header */}
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-44" />
+        <Skeleton className="h-4 w-60 max-w-full" />
+      </div>
+
+      <div className="grid gap-5 md:grid-cols-2">
+        {/* ── Log Form ── */}
+        <Card className="surface border-border/60 overflow-hidden p-4 sm:p-6">
+          <div className="space-y-5">
+            {/* Exercise picker */}
+            <div className="space-y-2">
+              <Skeleton className="h-3.5 w-16" />
+              <Skeleton className="h-12 w-full rounded-xl" />
+            </div>
+
+            {/* Date picker */}
+            <div className="space-y-2">
+              <Skeleton className="h-3.5 w-12" />
+              <Skeleton className="h-11 w-full rounded-xl" />
+            </div>
+
+            {/* Sets */}
+            <div className="space-y-2">
+              <Skeleton className="h-3.5 w-12" />
+              <div className="space-y-2">
+                <Skeleton className="h-16 w-full rounded-xl" />
+                <Skeleton className="h-16 w-full rounded-xl" />
+              </div>
+            </div>
+
+            {/* Save */}
+            <Skeleton className="h-12 w-full rounded-lg" />
+          </div>
+        </Card>
+
+        {/* ── Recent Sessions ── */}
+        <Card className="surface border-border/60 overflow-hidden p-4 sm:p-6">
+          <div className="space-y-4">
+            <Skeleton className="h-4 w-40" />
+            <div className="space-y-2">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="border-border/60 bg-secondary/40 space-y-2 rounded-lg border p-3"
+                >
+                  <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="h-3 w-1/3" />
+                  <div className="flex gap-1.5">
+                    <Skeleton className="h-5 w-16" />
+                    <Skeleton className="h-5 w-16" />
+                    <Skeleton className="h-5 w-16" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Card>
       </div>
     </div>
   );
