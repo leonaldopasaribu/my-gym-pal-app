@@ -167,15 +167,23 @@ export function useExercises() {
     };
   }, [user, refresh]);
 
-  const addExercise = async (e: Omit<Exercise, 'id' | 'createdAt'>) => {
+  const addExercise = async (
+    e: Omit<Exercise, 'id' | 'createdAt'>
+  ): Promise<Exercise | undefined> => {
     if (!user) return;
-    await supabase.from('exercises').insert({
-      user_id: user.id,
-      name: e.name,
-      muscle_group: e.muscleGroup,
-      notes: e.notes ?? null,
-    });
+    const { data, error } = await supabase
+      .from('exercises')
+      .insert({
+        user_id: user.id,
+        name: e.name,
+        muscle_group: e.muscleGroup,
+        notes: e.notes ?? null,
+      })
+      .select()
+      .single();
     await refresh();
+    if (error || !data) return;
+    return fromDbEx(data as unknown as DbExercise);
   };
   const removeExercise = async (id: string) => {
     await supabase.from('exercises').delete().eq('id', id);
@@ -330,9 +338,14 @@ export function useRestDays() {
     await supabase
       .from('rest_days')
       .upsert(
-        { user_id: user.id, date: date.toISOString().slice(0, 10), note: note ?? null },
+        {
+          user_id: user.id,
+          date: date.toISOString().slice(0, 10),
+          note: note ?? null,
+        },
         { onConflict: 'user_id,date' }
-      ).throwOnError();
+      )
+      .throwOnError();
     await refresh();
   };
 

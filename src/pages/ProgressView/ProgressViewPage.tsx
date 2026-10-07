@@ -10,6 +10,8 @@ import {
   DrawerFooter,
   DrawerClose,
 } from '@/components/ui/drawer';
+import { Input } from '@/components/ui/input';
+import { MuscleGroupPicker } from '@/components/MuscleGroupPicker';
 import {
   useExercises,
   useWorkouts,
@@ -20,11 +22,14 @@ import {
   entryTotalDuration,
 } from '@/lib/gym-store';
 import { WorkoutUtil } from '@/lib/workout-util';
+import { type MuscleGroup } from '@/lib/gym-types';
 import {
   TrendingUp,
   SlidersHorizontal,
   Dumbbell,
   ChevronRight,
+  ChevronLeft,
+  Search,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -109,6 +114,9 @@ export function ProgressViewPage() {
   const [exerciseId, setExerciseId] = useState<string>(exercises[0]?.id ?? '');
   const [metric, setMetric] = useState<Metric>('top');
   const [filterOpen, setFilterOpen] = useState(false);
+  const [pickerStep, setPickerStep] = useState<'muscle' | 'exercise'>('muscle');
+  const [selectedGroup, setSelectedGroup] = useState<MuscleGroup | null>(null);
+  const [search, setSearch] = useState('');
   const isLoading = isLoadingExercises || isLoadingWorkouts;
 
   const activeId = exerciseId || exercises[0]?.id || '';
@@ -154,15 +162,47 @@ export function ProgressViewPage() {
   const isPositiveTrend = isPace ? delta < 0 : delta > 0;
   const isNegativeTrend = isPace ? delta > 0 : delta < 0;
 
-  // Exercise picker grouped by muscle group
-  const groupedExercises = useMemo(() => {
-    const map = new Map<string, typeof exercises>();
+  // Exercise picker — muscle-first, mirroring the workout logger flow.
+  const muscleGroups = useMemo(() => {
+    const order: MuscleGroup[] = [];
+    const counts = new Map<MuscleGroup, number>();
     for (const ex of exercises) {
-      if (!map.has(ex.muscleGroup)) map.set(ex.muscleGroup, []);
-      map.get(ex.muscleGroup)!.push(ex);
+      if (!counts.has(ex.muscleGroup)) {
+        order.push(ex.muscleGroup);
+        counts.set(ex.muscleGroup, 0);
+      }
+      counts.set(ex.muscleGroup, counts.get(ex.muscleGroup)! + 1);
     }
-    return map;
+    return order.map((group) => ({ group, count: counts.get(group)! }));
   }, [exercises]);
+
+  const q = search.toLowerCase().trim();
+  const groupExercises = useMemo(() => {
+    if (!selectedGroup) return [];
+    const base = exercises.filter((ex) => ex.muscleGroup === selectedGroup);
+    if (!q) return base;
+    return base.filter((ex) => ex.name.toLowerCase().includes(q));
+  }, [selectedGroup, exercises, q]);
+
+  const handleFilterOpenChange = (next: boolean) => {
+    setFilterOpen(next);
+    if (next) {
+      setPickerStep('muscle');
+      setSelectedGroup(null);
+      setSearch('');
+    }
+  };
+
+  const handlePickGroup = (group: MuscleGroup) => {
+    setSelectedGroup(group);
+    setPickerStep('exercise');
+  };
+
+  const handleBackToMuscle = () => {
+    setPickerStep('muscle');
+    setSelectedGroup(null);
+    setSearch('');
+  };
 
   if (isLoading) {
     return (
@@ -207,7 +247,7 @@ export function ProgressViewPage() {
 
         {/* ── Filter Row: Exercise Bottom Sheet + Metric Toggle ── */}
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-          <Drawer open={filterOpen} onOpenChange={setFilterOpen}>
+          <Drawer open={filterOpen} onOpenChange={handleFilterOpenChange}>
             <DrawerTrigger asChild>
               <button
                 type="button"
@@ -230,54 +270,84 @@ export function ProgressViewPage() {
 
             <DrawerContent className="max-h-[82dvh]">
               <DrawerHeader className="pb-2">
-                <DrawerTitle className="font-display text-lg font-bold">
-                  Select Exercise
+                <DrawerTitle className="font-display flex items-center gap-1 text-lg font-bold">
+                  {pickerStep === 'exercise' && (
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      onClick={handleBackToMuscle}
+                      className="-ml-2 h-8 w-8 shrink-0"
+                      aria-label="Back to muscle groups"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                  )}
+                  {pickerStep === 'exercise'
+                    ? selectedGroup
+                    : 'Select Muscle Group'}
                 </DrawerTitle>
               </DrawerHeader>
+
+              {pickerStep === 'exercise' && (
+                <div className="px-4 pb-3">
+                  <div className="relative">
+                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                    <Input
+                      placeholder={`Search exercises…`}
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      className="border-border/60 bg-secondary/40 h-10 pl-9"
+                    />
+                  </div>
+                </div>
+              )}
 
               <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-4">
                 {exercises.length === 0 ? (
                   <div className="text-muted-foreground py-6 text-center text-sm">
                     No exercises yet. Add one in the Library.
                   </div>
-                ) : (
-                  Array.from(groupedExercises.entries()).map(
-                    ([group, exList]) => (
-                      <div key={group}>
-                        <div className="text-muted-foreground mb-1.5 px-1 font-mono text-[10px] tracking-widest uppercase">
-                          {group}
-                        </div>
-                        <div className="space-y-1.5">
-                          {exList.map((ex) => {
-                            const isActive = activeId === ex.id;
-                            return (
-                              <button
-                                key={ex.id}
-                                type="button"
-                                onClick={() => {
-                                  setExerciseId(ex.id);
-                                  setFilterOpen(false);
-                                }}
-                                className={cn(
-                                  'flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all active:scale-[0.98]',
-                                  isActive
-                                    ? 'border-primary/50 bg-primary/15 text-foreground'
-                                    : 'border-border/60 bg-secondary/40 hover:border-primary/40 hover:bg-primary/5'
-                                )}
-                              >
-                                <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                                  {ex.name}
-                                </span>
-                                {isActive && (
-                                  <div className="bg-primary h-2 w-2 shrink-0 rounded-full" />
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )
+                ) : pickerStep === 'exercise' ? (
+                  groupExercises.length === 0 ? (
+                    <div className="text-muted-foreground py-10 text-center text-sm">
+                      No exercises found in this group.
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {groupExercises.map((ex) => {
+                        const isActive = activeId === ex.id;
+                        return (
+                          <button
+                            key={ex.id}
+                            type="button"
+                            onClick={() => {
+                              setExerciseId(ex.id);
+                              setFilterOpen(false);
+                            }}
+                            className={cn(
+                              'flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all active:scale-[0.98]',
+                              isActive
+                                ? 'border-primary/50 bg-primary/15 text-foreground'
+                                : 'border-border/60 bg-secondary/40 hover:border-primary/40 hover:bg-primary/5'
+                            )}
+                          >
+                            <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                              {ex.name}
+                            </span>
+                            {isActive && (
+                              <div className="bg-primary h-2 w-2 shrink-0 rounded-full" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   )
+                ) : (
+                  <MuscleGroupPicker
+                    groups={muscleGroups}
+                    onChange={handlePickGroup}
+                  />
                 )}
               </div>
 

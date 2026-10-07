@@ -1,16 +1,6 @@
 import { useState } from 'react';
 import { Plus, Trash2, Dumbbell, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter,
-} from '@/components/ui/dialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,104 +11,36 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useExercises, useWorkouts } from '@/lib/gym-store';
-import {
-  MUSCLE_GROUPS,
-  type Exercise,
-  type MuscleGroup,
-} from '@/lib/gym-types';
-import { WorkoutUtil } from '@/lib/workout-util';
+import { type Exercise } from '@/lib/gym-types';
 import { toast } from 'sonner';
 import { Loading } from '@/components/ui/loading';
 import { Skeleton } from '@/components/ui/skeleton';
-
-const NOTES_PLACEHOLDER: Record<string, string> = {
-  Cardio: 'Target pace, indoor/outdoor, machine type, etc.',
-  Chest: 'Form cues, grip width, incline angle, etc.',
-  Back: 'Form cues, grip type, cable vs barbell, etc.',
-  Shoulders: 'Form cues, unilateral or bilateral, etc.',
-  Biceps: 'Form cues, curl style, grip, supination cues, etc.',
-  Triceps: 'Form cues, pushdown vs overhead, close grip, etc.',
-  Forearms: 'Wrist curl style, grip trainer, farmer carry, etc.',
-  Legs: 'Form cues, stance width, belt, etc.',
-  Glutes: 'Form cues, hip hinge vs squat pattern, etc.',
-  Core: 'Tempo, breathing cues, progression, etc.',
-  Other: 'Notes, tips, progressions, etc.',
-};
+import { ExerciseFormDialog } from '@/components/ExerciseFormDialog';
 
 export function ExerciseManagerPage() {
-  const { exercises, addExercise, removeExercise, updateExercise, isLoading } =
-    useExercises();
+  const { exercises, removeExercise, isLoading } = useExercises();
   const { workouts } = useWorkouts();
   const [isOpen, setIsOpen] = useState(false);
   const [editingExercise, setEditingExercise] = useState<Exercise | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Exercise | null>(null);
-  const [name, setName] = useState('');
-  const [group, setGroup] = useState<MuscleGroup>('Chest');
-  const [notes, setNotes] = useState('');
-  const [isSavingExercise, setIsSavingExercise] = useState(false);
   const [isDeletingExercise, setIsDeletingExercise] = useState(false);
 
-  const resetForm = () => {
-    setEditingExercise(null);
-    setName('');
-    setGroup('Chest');
-    setNotes('');
-  };
-
   const handleOpenChange = (nextOpen: boolean) => {
-    if (isSavingExercise) return;
     setIsOpen(nextOpen);
-    if (!nextOpen) resetForm();
+    if (!nextOpen) setEditingExercise(null);
   };
 
   const handleNew = () => {
-    resetForm();
+    setEditingExercise(null);
     setIsOpen(true);
   };
 
   const handleEdit = (exercise: Exercise) => {
     setEditingExercise(exercise);
-    setName(exercise.name);
-    setGroup(exercise.muscleGroup);
-    setNotes(exercise.notes ?? '');
     setIsOpen(true);
-  };
-
-  const handleSave = async () => {
-    if (isSavingExercise) return;
-    if (!name.trim()) return toast.error('Exercise name is required');
-
-    const payload = {
-      name: name.trim(),
-      muscleGroup: group,
-      notes: notes.trim() || undefined,
-    };
-
-    setIsSavingExercise(true);
-    try {
-      if (editingExercise) {
-        await updateExercise(editingExercise.id, payload);
-        toast.success(`"${payload.name}" updated`);
-      } else {
-        await addExercise(payload);
-        toast.success(`"${payload.name}" added`);
-      }
-
-      setIsOpen(false);
-      resetForm();
-    } finally {
-      setIsSavingExercise(false);
-    }
   };
 
   const handleDeleteRequest = (exercise: Exercise) => {
@@ -154,91 +76,19 @@ export function ExerciseManagerPage() {
             Build your own custom list of movements.
           </p>
         </div>
-        <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-          <DialogTrigger asChild>
-            <Button
-              className="w-full gap-2 font-semibold sm:w-auto"
-              onClick={handleNew}
-              disabled={isSavingExercise}
-            >
-              <Plus className="h-4 w-4" /> New Exercise
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="w-[calc(100%-2rem)] rounded-xl sm:w-full sm:max-w-lg">
-            <DialogHeader>
-              <DialogTitle className="font-display">
-                {editingExercise ? 'Edit Exercise' : 'Add Exercise'}
-              </DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 py-2">
-              <div className="space-y-2">
-                <Label htmlFor="ex-name">Exercise name</Label>
-                <Input
-                  id="ex-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={
-                    WorkoutUtil.isCardioGroup(group)
-                      ? 'e.g. Treadmill, Outdoor Run, Hyrox…'
-                      : 'e.g. Incline Dumbbell Press'
-                  }
-                  disabled={isSavingExercise}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Primary muscle</Label>
-                <Select
-                  value={group}
-                  onValueChange={(v) => setGroup(v as MuscleGroup)}
-                  disabled={isSavingExercise}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {MUSCLE_GROUPS.map((g) => (
-                      <SelectItem key={g} value={g}>
-                        {g}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="ex-notes">Notes (optional)</Label>
-                <Input
-                  id="ex-notes"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder={
-                    NOTES_PLACEHOLDER[group] ?? NOTES_PLACEHOLDER['Other']
-                  }
-                  disabled={isSavingExercise}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button
-                onClick={handleSave}
-                className="font-semibold"
-                disabled={isSavingExercise}
-              >
-                {isSavingExercise ? (
-                  <Loading
-                    size="sm"
-                    label={editingExercise ? 'Updating...' : 'Saving...'}
-                    className="flex-row gap-2"
-                  />
-                ) : editingExercise ? (
-                  'Update'
-                ) : (
-                  'Save'
-                )}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <Button
+          className="w-full gap-2 font-semibold sm:w-auto"
+          onClick={handleNew}
+        >
+          <Plus className="h-4 w-4" /> New Exercise
+        </Button>
       </div>
+
+      <ExerciseFormDialog
+        open={isOpen}
+        onOpenChange={handleOpenChange}
+        editingExercise={editingExercise}
+      />
 
       {isLoading ? (
         <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3">
