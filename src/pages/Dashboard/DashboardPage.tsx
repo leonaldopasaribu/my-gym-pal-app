@@ -11,11 +11,12 @@ import {
   DialogFooter,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { useWorkouts, useRestDays } from '@/lib/gym-store';
+import { useWorkouts, useRestDays, useExercises } from '@/lib/gym-store';
 import { Flame, Activity, Moon, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { LevelCard } from './components/LevelCard';
 import { MuscleBalanceCard } from './components/MuscleBalanceCard';
+import { ShareProgressButton } from '@/components/ShareProgressDialog';
 
 function toISODate(d: Date) {
   const x = new Date(d);
@@ -25,6 +26,7 @@ function toISODate(d: Date) {
 
 export function DashboardPage() {
   const { workouts, isLoading: isLoadingWorkouts } = useWorkouts();
+  const { exercises } = useExercises();
   const {
     restDays,
     addRestDay,
@@ -170,12 +172,21 @@ export function DashboardPage() {
               </Button>
             </>
           ) : todayHasWorkout ? (
-            <div className="border-border/60 bg-primary/10 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs">
-              <Flame className="text-primary h-3.5 w-3.5" />
-              <span className="font-mono tracking-wider uppercase">
-                Workout logged today
-              </span>
-            </div>
+            <>
+              <div className="border-border/60 bg-primary/10 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs">
+                <Flame className="text-primary h-3.5 w-3.5" />
+                <span className="font-mono tracking-wider uppercase">
+                  Workout logged today
+                </span>
+              </div>
+              <ShareProgressButton
+                date={today}
+                workouts={workouts}
+                exercises={exercises}
+                streak={streak}
+                className="h-8 gap-1.5 text-xs"
+              />
+            </>
           ) : (
             <Dialog open={restOpen} onOpenChange={setRestOpen}>
               <DialogTrigger asChild>

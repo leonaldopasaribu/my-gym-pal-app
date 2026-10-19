@@ -29,6 +29,7 @@ import { cn } from '@/lib/utils';
 import { AppHeader } from '@/components/AppHeader';
 import { ROUTE_URL } from '@/constants/route-url';
 import { WorkoutUtil } from '@/lib/workout-util';
+import { ShareProgressButton } from '@/components/ShareProgressDialog';
 
 function formatDateLabel(iso: string) {
   const d = new Date(iso + 'T00:00:00');
@@ -264,6 +265,15 @@ export default function Workouts() {
                       {workoutsOnDate.length} exercise
                       {workoutsOnDate.length > 1 ? 's' : ''}
                     </span>
+                    <ShareProgressButton
+                      date={groupDate}
+                      workouts={workouts}
+                      exercises={exercises}
+                      size="icon"
+                      variant="ghost"
+                      label={`Share ${formatDateLabel(groupDate)} progress`}
+                      className="h-6 w-6 shrink-0"
+                    />
                   </div>
 
                   {/* Workouts for this date */}

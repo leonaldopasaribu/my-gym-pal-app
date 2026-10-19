@@ -1,29 +1,12 @@
-import Model, { IModelProps } from 'react-body-highlighter';
+import Model from 'react-body-highlighter';
 import { cn } from '@/lib/utils';
 import type { MuscleGroup } from '@/lib/gym-types';
-
-type MuscleTarget = NonNullable<IModelProps['data']>[number]['muscles'][number];
-
-const PRIMARY_HEX = '#f97316';
-
-const BODY_HEX = '#3f3f46';
-
-const MUSCLE_TARGETS: Record<MuscleGroup, MuscleTarget[]> = {
-  Chest: ['chest'],
-  Back: ['upper-back', 'lower-back', 'trapezius'],
-  Shoulders: ['front-deltoids', 'back-deltoids'],
-  Biceps: ['biceps'],
-  Triceps: ['triceps'],
-  Legs: ['quadriceps', 'hamstring', 'calves'],
-  Glutes: ['gluteal'],
-  Forearms: ['forearm'],
-  Core: ['abs', 'obliques'],
-  Cardio: ['quadriceps', 'chest', 'abs'],
-  Other: [],
-};
-
-// Groups whose muscles are best shown from the posterior (back) view.
-const BACK_VIEW_GROUPS: MuscleGroup[] = ['Back', 'Glutes', 'Triceps'];
+import {
+  BODY_BASE_COLOR,
+  BODY_HIGHLIGHT_COLOR,
+  isBackViewGroup,
+  musclesForGroup,
+} from '@/lib/muscle-map';
 
 export interface MuscleGroupOption {
   group: MuscleGroup;
@@ -59,8 +42,8 @@ export function MuscleGroupPicker({
       )}
     >
       {groups.map(({ group, count }) => {
-        const targetMuscles = MUSCLE_TARGETS[group] ?? [];
-        const isBackView = BACK_VIEW_GROUPS.includes(group);
+        const targetMuscles = musclesForGroup(group);
+        const isBackView = isBackViewGroup(group);
         const isSelected = value === group;
 
         return (
@@ -84,9 +67,12 @@ export function MuscleGroupPicker({
                 <Model
                   type={isBackView ? 'posterior' : 'anterior'}
                   style={{ width: '100%', height: '100%' }}
-                  bodyColor={BODY_HEX}
+                  bodyColor={BODY_BASE_COLOR}
                   data={[{ name: group, muscles: targetMuscles }]}
-                  highlightedColors={[PRIMARY_HEX, PRIMARY_HEX]}
+                  highlightedColors={[
+                    BODY_HIGHLIGHT_COLOR,
+                    BODY_HIGHLIGHT_COLOR,
+                  ]}
                 />
               </div>
               {!compact && (
