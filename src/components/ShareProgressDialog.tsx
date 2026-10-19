@@ -9,6 +9,7 @@ import {
   Moon,
   Share2,
   Sun,
+  Zap,
 } from 'lucide-react';
 import {
   Dialog,
@@ -248,6 +249,9 @@ export function ShareProgressDialog({
               >
                 <ToggleGroupItem value="dark" className="gap-1.5">
                   <Moon className="h-3.5 w-3.5" /> Dark
+                </ToggleGroupItem>
+                <ToggleGroupItem value="volt" className="gap-1.5">
+                  <Zap className="h-3.5 w-3.5" /> Volt
                 </ToggleGroupItem>
                 <ToggleGroupItem value="light" className="gap-1.5">
                   <Sun className="h-3.5 w-3.5" /> Light

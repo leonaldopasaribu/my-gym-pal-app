@@ -16,8 +16,6 @@ export interface ShareFormat {
   hint: string;
   width: number;
   height: number;
-  /** Exercise rows to draw before the body map would get too small. */
-  maxExercises: number;
 }
 
 export const SHARE_FORMAT_IDS: ShareFormatId[] = ['story', 'post', 'square'];
@@ -29,7 +27,6 @@ export const SHARE_FORMATS: Record<ShareFormatId, ShareFormat> = {
     hint: '9:16',
     width: 1080,
     height: 1920,
-    maxExercises: 6,
   },
   post: {
     id: 'post',
@@ -37,7 +34,6 @@ export const SHARE_FORMATS: Record<ShareFormatId, ShareFormat> = {
     hint: '4:5',
     width: 1080,
     height: 1350,
-    maxExercises: 3,
   },
   square: {
     id: 'square',
@@ -45,7 +41,6 @@ export const SHARE_FORMATS: Record<ShareFormatId, ShareFormat> = {
     hint: '1:1',
     width: 1080,
     height: 1080,
-    maxExercises: 0,
   },
 };
 
@@ -348,13 +343,8 @@ export function buildStatTiles(
         value: formatDistance(totals.distanceKm),
       });
     }
-  } else {
-    if (totals.volume > 0) {
-      tiles.push({ label: 'Volume', value: formatVolume(totals.volume) });
-    }
-    if (totals.topWeight > 0) {
-      tiles.push({ label: 'Top set', value: `${totals.topWeight}kg` });
-    }
+  } else if (totals.topWeight > 0) {
+    tiles.push({ label: 'Top set', value: `${totals.topWeight}kg` });
   }
 
   if (streak && streak > 0) {
