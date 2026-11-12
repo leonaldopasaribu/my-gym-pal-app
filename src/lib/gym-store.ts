@@ -123,7 +123,7 @@ async function migrateLocalData(userId: string) {
           user_id: userId,
           exercise_id: idMap[w.exerciseId],
           date: w.date,
-          sets: w.sets,
+          sets: w.sets as unknown as Json,
           note: w.note ?? null,
         }));
       if (rows.length) {
