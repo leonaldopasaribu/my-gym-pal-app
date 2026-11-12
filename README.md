@@ -106,9 +106,14 @@ formatting uses Prettier.
 ```bash
 npm run lint          # lint with oxlint
 npm run lint:fix      # auto-fix lint issues where possible
+npm run typecheck     # type-check with tsc -b (project references)
 npm run format        # write formatting fixes
 npm run format:check  # check formatting only
 ```
+
+> Type-checking must use `tsc -b` (or `npm run typecheck`). The root
+> `tsconfig.json` only holds project references, so a bare `tsc --noEmit`
+> checks zero files and silently "passes".
 
 Notes on the current rule set:
 
