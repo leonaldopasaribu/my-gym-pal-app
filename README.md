@@ -100,8 +100,12 @@ npm run test:watch
 
 ## 🧹 Linting & Formatting
 
+Linting uses [oxlint](https://oxc.rs/docs/guide/usage/linter) (config: `.oxlintrc.json`),
+formatting uses Prettier.
+
 ```bash
-npm run lint
+npm run lint          # lint with oxlint
+npm run lint:fix      # auto-fix lint issues where possible
 npm run format        # write formatting fixes
 npm run format:check  # check formatting only
 ```
