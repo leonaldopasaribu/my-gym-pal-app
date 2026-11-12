@@ -37,7 +37,8 @@ export function DashboardPage() {
 
   const [restNote, setRestNote] = useState('');
   const [restOpen, setRestOpen] = useState(false);
-  const today = toISODate(new Date());
+  // Captured once per mount so rendering (and the memos below) stay pure.
+  const [today] = useState(() => toISODate(new Date()));
   const todayHasWorkout = useMemo(
     () => workouts.some((w) => w.date === today),
     [workouts, today]
@@ -54,7 +55,7 @@ export function DashboardPage() {
 
     // Streak: workout OR rest day counts. Toleransi: kalau hari ini kosong, mulai dari kemarin.
     let streak = 0;
-    const cursor = new Date();
+    const cursor = new Date(`${today}T00:00:00`);
     if (!activeSet.has(toISODate(cursor))) {
       cursor.setDate(cursor.getDate() - 1);
     }
@@ -72,7 +73,7 @@ export function DashboardPage() {
       counts[w.date] = (counts[w.date] || 0) + 1;
     });
     for (let i = 29; i >= 0; i--) {
-      const d = new Date();
+      const d = new Date(`${today}T00:00:00`);
       d.setDate(d.getDate() - i);
       const iso = toISODate(d);
       const c = counts[iso] || 0;
@@ -83,7 +84,7 @@ export function DashboardPage() {
     }
 
     return { streak, sessions30, restCount30, days };
-  }, [workouts, restDays]);
+  }, [workouts, restDays, today]);
 
   const maxCount = Math.max(1, ...days.map((d) => d.count));
 

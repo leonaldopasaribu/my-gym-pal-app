@@ -76,14 +76,13 @@ const Index = () => {
   const location = useLocation();
   const isDashboardPage = location.pathname === ROUTE_URL.DASHBOARD;
   const isAiCoachPage = location.pathname === ROUTE_URL.AI_COACH;
-  const [moreOpen, setMoreOpen] = useState(false);
+  // Tracked per-path so navigating to another route closes the drawer without
+  // needing a setState-in-effect.
+  const [moreOpenPath, setMoreOpenPath] = useState<string | null>(null);
+  const moreOpen = moreOpenPath === location.pathname;
 
   const { user } = useAuth();
   const displayName = user?.email ? user.email.split('@')[0] : 'Athlete';
-
-  useEffect(() => {
-    setMoreOpen(false);
-  }, [location.pathname]);
 
   const isMoreActive = MORE_ITEMS.some((item) =>
     item.end
@@ -217,7 +216,7 @@ const Index = () => {
       {moreOpen && (
         <div
           className="fixed inset-0 z-30 md:hidden"
-          onClick={() => setMoreOpen(false)}
+          onClick={() => setMoreOpenPath(null)}
         />
       )}
 
@@ -399,7 +398,11 @@ const Index = () => {
 
         {/* More */}
         <button
-          onClick={() => setMoreOpen((prev) => !prev)}
+          onClick={() =>
+            setMoreOpenPath((prev) =>
+              prev === location.pathname ? null : location.pathname
+            )
+          }
           className="flex flex-1 flex-col items-center gap-1 text-[11px] transition-colors"
           aria-label="More menu"
         >

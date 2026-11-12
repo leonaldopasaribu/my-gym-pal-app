@@ -1,12 +1,13 @@
 import { ShieldCheck } from 'lucide-react';
 
-export default function AppFooter() {
-  const year = new Date().getFullYear();
+// Computed once at module load so rendering stays pure.
+const CURRENT_YEAR = new Date().getFullYear();
 
+export default function AppFooter() {
   return (
     <footer className="border-border/60 text-muted-foreground mt-10 border-t pt-6 text-center font-mono text-[11px] sm:mt-16">
       <p className="flex items-center justify-center gap-1.5">
-        MY GYM PAL © {year}
+        MY GYM PAL © {CURRENT_YEAR}
       </p>
       <p className="mt-1">
         <span className="inline-flex items-center gap-1">

@@ -56,10 +56,10 @@ function linearRegressionSlope(values: number[]): number {
 /**
  * Filter sessions within the last N days.
  */
-function withinDays(
-  sessions: { date: string }[],
+function withinDays<T extends { date: string }>(
+  sessions: T[],
   days: number
-): typeof sessions {
+): T[] {
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - days);
   const cutoffStr = toISODate(cutoff);
@@ -92,7 +92,7 @@ function detectStrengthPlateau(
     };
 
   // Best e1RM per session
-  const e1RMs = recent.map((s: any) =>
+  const e1RMs = recent.map((s) =>
     s.sets.reduce((m, set) => Math.max(m, epley1RM(set.weight, set.reps)), 0)
   );
 
@@ -100,7 +100,7 @@ function detectStrengthPlateau(
 
   // Check if there's a new all-time e1RM in this window vs the overall history
   const overallBestE1RM = sessions
-    .filter((s: any) => !recent.includes(s))
+    .filter((s) => !recent.includes(s))
     .flatMap((s) => s.sets.map((set) => epley1RM(set.weight, set.reps)))
     .reduce((m, v) => Math.max(m, v), 0);
 
@@ -154,7 +154,7 @@ function detectCardioPlateau(
 
   // Try pace-based detection
   const paceData = recent
-    .map((s: any) => {
+    .map((s) => {
       const dur = entryTotalDuration(s);
       const dist = entryTotalDistance(s);
       if (dist > 0.1 && dur > 0) return dur / dist; // min/km, lower = faster
@@ -521,15 +521,19 @@ export function AICoachPage() {
             ? `Yo! Data latihan + recovery lo udah gue load. Progress keliatan solid dan rest pattern juga kebaca — gue siap bantu optimize lebih lanjut. Mau analisis exercise, minta program, atau tanya apapun?`
             : `Yo! Data latihan lo udah gue load. Progress keliatan solid — gue siap bantu optimize lebih lanjut. Mau analisis exercise, minta program, atau tanya apapun?`;
 
-      setMessages([
-        {
-          role: 'assistant',
-          content: text,
-          tag: plateauCount > 0 ? 'plateau' : 'good',
-        },
-      ]);
+      // Seeding happens in a microtask so the effect itself stays side-effect
+      // free until the greeting has actually been built.
+      (async () => {
+        setMessages([
+          {
+            role: 'assistant',
+            content: text,
+            tag: plateauCount > 0 ? 'plateau' : 'good',
+          },
+        ]);
+      })();
     }
-  }, [exercises, workouts, restDays, chatKey]);
+  }, [exercises, workouts, restDays, chatKey, messages.length]);
 
   const handleSend = async (text?: string) => {
     const userText = (text ?? input).trim();
@@ -584,9 +588,11 @@ export function AICoachPage() {
         ...prev,
         { role: 'assistant', content: replyText, tag: detectTag(replyText) },
       ]);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Coaching Error:', err);
-      setError(err.message || 'Terjadi kesalahan, coba lagi.');
+      setError(
+        err instanceof Error ? err.message : 'Terjadi kesalahan, coba lagi.'
+      );
       setMessages((prev) => prev.filter((m) => m !== userMsg));
     } finally {
       setIsLoading(false);

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 import { useAuth } from '@/hooks/use-auth';
 import type {
   Exercise,
@@ -39,6 +40,36 @@ interface DbWorkout {
   created_at: string;
 }
 
+/** Shape of the rows persisted by the pre-Supabase (localStorage) version. */
+interface LegacyExercise {
+  id: string;
+  name: string;
+  muscleGroup: MuscleGroup;
+  notes?: string | null;
+}
+
+interface LegacyWorkout {
+  exerciseId: string;
+  date: string;
+  sets: WorkoutSet[];
+  note?: string | null;
+}
+
+/** Columns we actually write back when patching an exercise row. */
+interface ExerciseDbPatch {
+  name?: string;
+  muscle_group?: MuscleGroup;
+  notes?: string | null;
+}
+
+/** Columns we actually write back when patching a workout row. */
+interface WorkoutDbPatch {
+  exercise_id?: string;
+  date?: string;
+  sets?: Json;
+  note?: string | null;
+}
+
 const fromDbEx = (r: DbExercise): Exercise => ({
   id: r.id,
   name: r.name,
@@ -63,8 +94,8 @@ async function migrateLocalData(userId: string) {
   try {
     const rawEx = localStorage.getItem(LEGACY_EX);
     const rawWo = localStorage.getItem(LEGACY_WO);
-    const localEx: any[] = rawEx ? JSON.parse(rawEx) : [];
-    const localWo: any[] = rawWo ? JSON.parse(rawWo) : [];
+    const localEx: LegacyExercise[] = rawEx ? JSON.parse(rawEx) : [];
+    const localWo: LegacyWorkout[] = rawWo ? JSON.parse(rawWo) : [];
 
     const idMap: Record<string, string> = {};
 
@@ -80,7 +111,7 @@ async function migrateLocalData(userId: string) {
         .insert(rows)
         .select();
       if (error) throw error;
-      inserted?.forEach((row: any, i: number) => {
+      inserted?.forEach((row, i: number) => {
         idMap[localEx[i].id] = row.id;
       });
     }
@@ -190,7 +221,7 @@ export function useExercises() {
     await refresh();
   };
   const updateExercise = async (id: string, patch: Partial<Exercise>) => {
-    const dbPatch: any = {};
+    const dbPatch: ExerciseDbPatch = {};
     if (patch.name !== undefined) dbPatch.name = patch.name;
     if (patch.muscleGroup !== undefined)
       dbPatch.muscle_group = patch.muscleGroup;
@@ -212,6 +243,26 @@ interface UseWorkoutsOptions {
   limit?: number;
 }
 
+async function fetchWorkouts(
+  userId: string,
+  limit?: number
+): Promise<WorkoutEntry[]> {
+  let query = supabase
+    .from('workouts')
+    .select('*')
+    .eq('user_id', userId)
+    .order('date', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (limit !== undefined) {
+    query = query.limit(limit);
+  }
+
+  const { data, error } = await query;
+  if (error || !data) return [];
+  return (data as unknown as DbWorkout[]).map(fromDbWo);
+}
+
 export function useWorkouts(options: UseWorkoutsOptions = {}) {
   const { user } = useAuth();
   const { limit } = options;
@@ -224,28 +275,28 @@ export function useWorkouts(options: UseWorkoutsOptions = {}) {
       setIsLoading(false);
       return;
     }
-    let query = supabase
-      .from('workouts')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('date', { ascending: false })
-      .order('created_at', { ascending: false });
-
-    if (limit !== undefined) {
-      query = query.limit(limit);
-    }
-
-    const { data, error } = await query;
-    if (!error && data) {
-      setItems((data as unknown as DbWorkout[]).map(fromDbWo));
-      setIsLoading(false);
-    }
+    setItems(await fetchWorkouts(user.id, limit));
+    setIsLoading(false);
   }, [user, limit]);
 
   useEffect(() => {
-    setIsLoading(true);
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+      if (!user) {
+        setItems([]);
+        setIsLoading(false);
+        return;
+      }
+      setIsLoading(true);
+      const rows = await fetchWorkouts(user.id, limit);
+      if (cancelled) return;
+      setItems(rows);
+      setIsLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, limit]);
 
   const addWorkout = async (w: Omit<WorkoutEntry, 'id' | 'createdAt'>) => {
     if (!user) return;
@@ -253,7 +304,7 @@ export function useWorkouts(options: UseWorkoutsOptions = {}) {
       user_id: user.id,
       exercise_id: w.exerciseId,
       date: w.date,
-      sets: w.sets as any,
+      sets: w.sets as unknown as Json,
       note: w.note ?? null,
     });
     await refresh();
@@ -266,10 +317,10 @@ export function useWorkouts(options: UseWorkoutsOptions = {}) {
     id: string,
     patch: Partial<Omit<WorkoutEntry, 'id' | 'createdAt'>>
   ) => {
-    const dbPatch: any = {};
+    const dbPatch: WorkoutDbPatch = {};
     if (patch.exerciseId !== undefined) dbPatch.exercise_id = patch.exerciseId;
     if (patch.date !== undefined) dbPatch.date = patch.date;
-    if (patch.sets !== undefined) dbPatch.sets = patch.sets as any;
+    if (patch.sets !== undefined) dbPatch.sets = patch.sets as unknown as Json;
     if (patch.note !== undefined) dbPatch.note = patch.note ?? null;
     await supabase.from('workouts').update(dbPatch).eq('id', id);
     await refresh();
@@ -299,6 +350,23 @@ interface DbRestDay {
   created_at: string;
 }
 
+async function fetchRestDays(userId: string): Promise<RestDay[]> {
+  const { data, error } = await supabase
+    .from('rest_days')
+    .select('*')
+    .eq('user_id', userId)
+    .order('date', { ascending: false });
+
+  if (error || !data) return [];
+
+  return (data as DbRestDay[]).map((r) => ({
+    id: r.id,
+    date: r.date,
+    note: r.note ?? undefined,
+    createdAt: new Date(r.created_at).getTime(),
+  }));
+}
+
 export function useRestDays() {
   const { user } = useAuth();
   const [items, setItems] = useState<RestDay[]>([]);
@@ -310,28 +378,28 @@ export function useRestDays() {
       setIsLoading(false);
       return;
     }
-    const { data, error } = await supabase
-      .from('rest_days')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('date', { ascending: false });
-    if (!error && data) {
-      setItems(
-        (data as DbRestDay[]).map((r) => ({
-          id: r.id,
-          date: r.date,
-          note: r.note ?? undefined,
-          createdAt: new Date(r.created_at).getTime(),
-        }))
-      );
-    }
+    setItems(await fetchRestDays(user.id));
     setIsLoading(false);
   }, [user]);
 
   useEffect(() => {
-    setIsLoading(true);
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+      if (!user) {
+        setItems([]);
+        setIsLoading(false);
+        return;
+      }
+      setIsLoading(true);
+      const rows = await fetchRestDays(user.id);
+      if (cancelled) return;
+      setItems(rows);
+      setIsLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const addRestDay = async (date: Date, note?: string) => {
     if (!user) return;
@@ -370,28 +438,29 @@ export function useLastSession(exerciseId: string | null) {
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    if (!user || !exerciseId) {
-      setLastSession(null);
-      return;
-    }
-
     let cancelled = false;
-    setIsLoading(true);
+    (async () => {
+      if (!user || !exerciseId) {
+        setLastSession(null);
+        return;
+      }
 
-    supabase
-      .from('workouts')
-      .select('*')
-      .eq('user_id', user.id)
-      .eq('exercise_id', exerciseId)
-      .order('date', { ascending: false })
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (cancelled) return;
-        setLastSession(data ? fromDbWo(data as unknown as DbWorkout) : null);
-        setIsLoading(false);
-      });
+      setIsLoading(true);
+
+      const { data } = await supabase
+        .from('workouts')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('exercise_id', exerciseId)
+        .order('date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (cancelled) return;
+      setLastSession(data ? fromDbWo(data as unknown as DbWorkout) : null);
+      setIsLoading(false);
+    })();
 
     return () => {
       cancelled = true;

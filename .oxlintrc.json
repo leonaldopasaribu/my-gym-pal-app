@@ -127,6 +127,13 @@
         "DisposableStack": "readonly",
         "SuppressedError": "readonly"
       }
+    },
+    {
+      "files": ["src/components/ui/**/*.{ts,tsx}", "src/hooks/**/*.{ts,tsx}"],
+      "plugins": ["typescript", "react"],
+      "rules": {
+        "react/only-export-components": "off"
+      }
     }
   ]
 }

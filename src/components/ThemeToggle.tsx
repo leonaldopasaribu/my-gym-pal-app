@@ -9,24 +9,36 @@ interface ThemeToggleProps {
   className?: string;
 }
 
-export function ThemeToggle({ variant = 'ghost', className }: ThemeToggleProps) {
+export function ThemeToggle({
+  variant = 'ghost',
+  className,
+}: ThemeToggleProps) {
   const { theme, setTheme } = useTheme();
   // Avoid hydration mismatch: render nothing until client-side hydrated
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
-    () => false,
+    () => false
   );
 
   if (!mounted) {
     return (
-      <Button size="icon" variant={variant} className={className} disabled aria-label="Toggle theme">
+      <Button
+        size="icon"
+        variant={variant}
+        className={className}
+        disabled
+        aria-label="Toggle theme"
+      >
         <span className="h-4 w-4" />
       </Button>
     );
   }
 
-  const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const isDark =
+    theme === 'dark' ||
+    (theme === 'system' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   return (
     <Button

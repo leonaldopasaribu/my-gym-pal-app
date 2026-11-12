@@ -224,10 +224,7 @@
     font-feature-settings: 'ss01', 'cv11';
     background-image:
       radial-gradient(circle at 15% 0%, hsl(0 0% 0% / 0.03), transparent 45%),
-      radial-gradient(
-        circle at 85% 100%,
-        hsl(0 0% 0% / 0.02), transparent 45%
-      );
+      radial-gradient(circle at 85% 100%, hsl(0 0% 0% / 0.02), transparent 45%);
     background-attachment: fixed;
     -webkit-tap-highlight-color: transparent;
   }
@@ -237,7 +234,8 @@
       radial-gradient(circle at 15% 0%, hsl(0 0% 100% / 0.04), transparent 45%),
       radial-gradient(
         circle at 85% 100%,
-        hsl(0 0% 100% / 0.03), transparent 45%
+        hsl(0 0% 100% / 0.03),
+        transparent 45%
       );
   }
 

@@ -110,6 +110,14 @@ npm run format        # write formatting fixes
 npm run format:check  # check formatting only
 ```
 
+Notes on the current rule set:
+
+- `react/only-export-components` is disabled for `src/components/ui/**` and
+  `src/hooks/**` (override in `.oxlintrc.json`) because shadcn/ui components
+  intentionally co-export variants/hooks (e.g. `buttonVariants`, `useSidebar`).
+- A single `oxlint-disable-next-line` lives in `src/components/ui/carousel.tsx`
+  where the embla instance is handed back to the parent via the `setApi` prop.
+
 ## 📦 Build
 
 ```bash

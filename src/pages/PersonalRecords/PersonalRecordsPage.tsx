@@ -16,16 +16,18 @@ export function PersonalRecordsPage() {
   const isLoading = isLoadingExercises || isLoadingWorkouts;
 
   const [period, setPeriod] = useState<Period>(30);
+  // Local midnight of "today", captured once per mount so render stays pure.
+  const [todayMs] = useState(() => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0); // Bersihkan jam untuk akurasi tanggal murni
+    return now.getTime();
+  });
 
   const stats = useMemo(() => {
     const totalSessions = workouts.length;
     const totalSets = workouts.reduce((m, w) => m + w.sets.length, 0);
 
     // ── Normalisasi Batas Waktu Berbasis Milidetik ──
-    const now = new Date();
-    now.setHours(0, 0, 0, 0); // Bersihkan jam untuk akurasi tanggal murni
-
-    const todayMs = now.getTime();
     const cutoffRecentMs = todayMs - period * 24 * 60 * 60 * 1000;
     const cutoffPriorMs = todayMs - period * 2 * 24 * 60 * 60 * 1000;
 
@@ -75,7 +77,7 @@ export function PersonalRecordsPage() {
     const hasComparableData = deltas.length > 0;
 
     let progressLabel: string;
-    let progressDirection: 'up' | 'down' | 'flat' | 'new' = 'new';
+    let progressDirection: 'up' | 'down' | 'flat' | 'new';
 
     if (priorMap.size === 0) {
       progressLabel = hasRecentData ? 'Belum cukup data' : 'First month! 🎉';
@@ -100,7 +102,7 @@ export function PersonalRecordsPage() {
     }
 
     return { totalSessions, totalSets, progressLabel, progressDirection };
-  }, [workouts, exercises, period]);
+  }, [workouts, exercises, period, todayMs]);
 
   // ── Strength PRs ──────────────────────────────────────────────────────────
   const strengthPRs = useMemo(() => {
