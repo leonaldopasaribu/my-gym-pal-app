@@ -120,7 +120,10 @@ export function WorkoutLoggerPage() {
     let el: HTMLElement | null = topRef.current?.parentElement ?? null;
     while (el) {
       const { overflowY } = getComputedStyle(el);
-      if (/(auto|scroll)/.test(overflowY) && el.scrollHeight > el.clientHeight) {
+      if (
+        /(auto|scroll)/.test(overflowY) &&
+        el.scrollHeight > el.clientHeight
+      ) {
         el.scrollTo({ top: 0, behavior: 'smooth' });
       }
       el = el.parentElement;
