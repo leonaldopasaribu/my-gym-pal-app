@@ -38,6 +38,7 @@ import RecentSessionCard from './components/RecentSessionCard';
 
 export function WorkoutLoggerPage() {
   const isMobile = useIsMobile();
+  const topRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
   const [dateOpen, setDateOpen] = useState(false);
   const { exercises, isLoading: isLoadingExercises } = useExercises();
@@ -113,6 +114,19 @@ export function WorkoutLoggerPage() {
     setEditingWorkoutId(null);
   };
 
+  // Scroll all the way to the top: window + any scrollable parent container
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    let el: HTMLElement | null = topRef.current?.parentElement ?? null;
+    while (el) {
+      const { overflowY } = getComputedStyle(el);
+      if (/(auto|scroll)/.test(overflowY) && el.scrollHeight > el.clientHeight) {
+        el.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      el = el.parentElement;
+    }
+  };
+
   const startEditWorkout = (workoutId: string) => {
     const workout = workouts.find((w) => w.id === workoutId);
     if (!workout) return;
@@ -173,6 +187,8 @@ export function WorkoutLoggerPage() {
         toast.success('Workout saved 💪');
       }
       resetForm();
+      // Scroll back to the very top after a successful save/update
+      requestAnimationFrame(scrollToTop);
     } finally {
       setIsSavingWorkout(false);
     }
@@ -231,7 +247,7 @@ export function WorkoutLoggerPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div ref={topRef} className="space-y-5">
       <div>
         <h2 className="font-display text-2xl font-bold">Log Workout</h2>
         <p className="text-muted-foreground text-sm">
