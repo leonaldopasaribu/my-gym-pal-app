@@ -1,78 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Dumbbell,
-  Flame,
-  Sparkles,
-  Trophy,
-  type LucideIcon,
-} from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { AUTH_SLIDES } from '../auth-slides';
 
-interface AuthSlide {
-  id: string;
-  image: string;
-  alt: string;
-  eyebrow: string;
-  headline: string;
-  accentLine: string;
-  description: string;
-  statLabel: string;
-  statValue: string;
-  icon: LucideIcon;
-}
-
-const AUTH_SLIDES: AuthSlide[] = [
-  {
-    id: 'workout-log',
-    image: '/images/auth/slide-barbell.jpg',
-    alt: 'Loaded Olympic barbell with matte black plates resting in a dark squat rack',
-    eyebrow: 'Progressive Overload',
-    headline: 'The gym doesn’t wait.',
-    accentLine: 'Neither should your log.',
-    description:
-      'Log every set, weight, and rep in seconds — built for mid-session speed with zero clutter.',
-    statLabel: 'Bench Press',
-    statValue: '4 × 8 · 100 kg',
-    icon: Dumbbell,
-  },
-  {
-    id: 'personal-records',
-    image: '/images/auth/slide-grip.jpg',
-    alt: 'Chalked hands gripping a knurled steel barbell before a heavy lift',
-    eyebrow: 'Personal Records',
-    headline: 'Every PR captured',
-    accentLine: 'the moment you lock it out.',
-    description:
-      'Automatic 1RM estimates and PR milestones tracked across every lift you train.',
-    statLabel: 'New PR',
-    statValue: '+5 kg · Auto-detected',
-    icon: Trophy,
-  },
-  {
-    id: 'smart-progress',
-    image: '/images/auth/slide-dumbbells.jpg',
-    alt: 'Row of matte black dumbbells aligned on a rack under dramatic gym lighting',
-    eyebrow: 'Muscle & AI Insights',
-    headline: 'See your volume.',
-    accentLine: 'Train with clarity.',
-    description:
-      'Visual muscle heatmaps, weekly trends, and an AI Coach tuned directly to your history.',
-    statLabel: 'AI Coach',
-    statValue: 'Volume Balanced',
-    icon: Sparkles,
-  },
-];
-
-const AUTOPLAY_INTERVAL_MS = 5500;
+const AUTOPLAY_INTERVAL_MS = 5000;
 const SCROLL_SETTLE_FALLBACK_MS = 140;
 
 interface AuthHeroSliderProps {
   className?: string;
+  paused?: boolean;
+  onSlideChange?: (index: number) => void;
 }
 
-export function AuthHeroSlider({ className }: AuthHeroSliderProps) {
+export function AuthHeroSlider({
+  className,
+  paused = false,
+  onSlideChange,
+}: AuthHeroSliderProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const pendingTargetRef = useRef<number | null>(null);
   const settledIndexRef = useRef<number>(0);
@@ -82,7 +25,18 @@ export function AuthHeroSlider({ className }: AuthHeroSliderProps) {
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [announcement, setAnnouncement] = useState('');
-  const [isPaused, setIsPaused] = useState(false);
+  const [isHoverPaused, setIsHoverPaused] = useState(false);
+
+  const updateActive = useCallback(
+    (next: number) => {
+      setActiveIndex((prev) => {
+        if (prev === next) return prev;
+        return next;
+      });
+      onSlideChange?.(next);
+    },
+    [onSlideChange]
+  );
 
   const prefersReducedMotion = useCallback(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
@@ -113,7 +67,7 @@ export function AuthHeroSlider({ className }: AuthHeroSliderProps) {
       }
 
       pendingTargetRef.current = wrappedIndex;
-      setActiveIndex(wrappedIndex);
+      updateActive(wrappedIndex);
 
       const targetLeft = wrappedIndex * track.clientWidth;
       const shouldInstant = options?.instant || prefersReducedMotion();
@@ -133,18 +87,25 @@ export function AuthHeroSlider({ className }: AuthHeroSliderProps) {
         if (options?.userInitiated) {
           const slide = AUTH_SLIDES[wrappedIndex];
           setAnnouncement(
-            `Slide ${wrappedIndex + 1} of ${AUTH_SLIDES.length}: ${slide.eyebrow}`
+            `Slide ${wrappedIndex + 1} of ${AUTH_SLIDES.length}: ${slide.tagline}`
           );
         }
       }
     },
-    [prefersReducedMotion]
+    [prefersReducedMotion, updateActive]
   );
 
-  const handleStep = useCallback(
-    (delta: -1 | 1) => {
-      const baseIndex = pendingTargetRef.current ?? getNearestSlideIndex();
-      scrollToSlide(baseIndex + delta, { userInitiated: true });
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        const base = pendingTargetRef.current ?? getNearestSlideIndex();
+        scrollToSlide(base + 1, { userInitiated: true });
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        const base = pendingTargetRef.current ?? getNearestSlideIndex();
+        scrollToSlide(base - 1, { userInitiated: true });
+      }
     },
     [getNearestSlideIndex, scrollToSlide]
   );
@@ -162,14 +123,14 @@ export function AuthHeroSlider({ className }: AuthHeroSliderProps) {
       }
 
       pendingTargetRef.current = null;
-      setActiveIndex(nearest);
+      updateActive(nearest);
 
       if (nearest !== settledIndexRef.current) {
         settledIndexRef.current = nearest;
         if (hasInteractedRef.current) {
           const slide = AUTH_SLIDES[nearest];
           setAnnouncement(
-            `Slide ${nearest + 1} of ${AUTH_SLIDES.length}: ${slide.eyebrow}`
+            `Slide ${nearest + 1} of ${AUTH_SLIDES.length}: ${slide.tagline}`
           );
         }
       }
@@ -183,7 +144,7 @@ export function AuthHeroSlider({ className }: AuthHeroSliderProps) {
           rafIdRef.current = window.requestAnimationFrame(() => {
             rafIdRef.current = null;
             const nearest = getNearestSlideIndex();
-            setActiveIndex((prev) => (prev === nearest ? prev : nearest));
+            updateActive(nearest);
           });
         }
       }
@@ -226,7 +187,7 @@ export function AuthHeroSlider({ className }: AuthHeroSliderProps) {
         window.clearTimeout(settleTimerRef.current);
       }
     };
-  }, [getNearestSlideIndex]);
+  }, [getNearestSlideIndex, updateActive]);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -242,7 +203,7 @@ export function AuthHeroSlider({ className }: AuthHeroSliderProps) {
   }, []);
 
   useEffect(() => {
-    if (isPaused || prefersReducedMotion()) return;
+    if (paused || isHoverPaused || prefersReducedMotion()) return;
 
     const timer = window.setInterval(() => {
       if (document.hidden) return;
@@ -251,177 +212,110 @@ export function AuthHeroSlider({ className }: AuthHeroSliderProps) {
     }, AUTOPLAY_INTERVAL_MS);
 
     return () => window.clearInterval(timer);
-  }, [isPaused, prefersReducedMotion, scrollToSlide]);
+  }, [paused, isHoverPaused, prefersReducedMotion, scrollToSlide]);
 
   return (
     <section
       aria-roledescription="carousel"
       aria-label="My Gym Pal highlights"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      onFocusCapture={() => setIsPaused(true)}
+      onMouseEnter={() => setIsHoverPaused(true)}
+      onMouseLeave={() => setIsHoverPaused(false)}
+      onFocusCapture={() => setIsHoverPaused(true)}
       onBlurCapture={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-          setIsPaused(false);
+          setIsHoverPaused(false);
         }
       }}
-      onTouchStart={() => setIsPaused(true)}
-      onTouchEnd={() => setIsPaused(false)}
+      onTouchStart={() => setIsHoverPaused(true)}
+      onTouchEnd={() => setIsHoverPaused(false)}
       className={cn(
-        '@container relative flex w-full flex-col overflow-hidden bg-zinc-950 text-white select-none',
+        'relative h-full w-full overflow-hidden bg-zinc-950 text-white select-none',
         className
       )}
     >
-      {/* Top bar: Brand mark */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center p-4 @sm:p-6 @lg:p-8">
-        <div className="flex items-center gap-2.5 rounded-full border border-white/15 bg-black/45 px-3 py-1.5 backdrop-blur-md">
-          <div className="relative grid h-7 w-7 place-items-center rounded-xl border border-white/15 bg-white/10">
-            <Dumbbell className="h-3.5 w-3.5 text-white" />
-            <span className="absolute -top-0.5 -right-0.5 grid h-2.5 w-2.5 place-items-center rounded-full bg-white">
-              <Flame className="h-1.5 w-1.5 text-zinc-950" strokeWidth={3} />
-            </span>
-          </div>
-          <span className="font-display flex items-center gap-1 text-sm font-bold tracking-tight @sm:text-base">
-            <span className="text-white">My</span>
-            <span className="text-white/70">Gym</span>
-            <span className="text-white">Pal</span>
-          </span>
-        </div>
-      </div>
-
-      {/* Previous & Next controls — placed before track in DOM order */}
-      <div className="pointer-events-none absolute right-4 bottom-3.5 z-30 flex items-center gap-2 @md:inset-x-5 @md:top-1/2 @md:bottom-auto @md:-translate-y-1/2 @md:justify-between">
-        <button
-          type="button"
-          onClick={() => handleStep(-1)}
-          aria-label="Previous slide"
-          className="pointer-events-auto grid h-8 w-8 touch-manipulation place-items-center rounded-full border border-white/20 bg-black/50 text-white/90 backdrop-blur-md transition-all hover:bg-black/75 hover:text-white focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black focus-visible:outline-none active:scale-95 @md:h-10 @md:w-10"
+      {/* Top slim progress bars */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 bg-linear-to-b from-black/55 to-transparent px-5 pt-4 pb-8 sm:px-8 sm:pt-6 lg:px-14 lg:pt-8">
+        <nav
+          aria-label="Choose a slide"
+          className="pointer-events-auto flex max-w-[calc(100%-3rem)] items-center gap-1.5 sm:max-w-md"
         >
-          <ChevronLeft className="h-4 w-4 @md:h-5 @md:w-5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => handleStep(1)}
-          aria-label="Next slide"
-          className="pointer-events-auto grid h-8 w-8 touch-manipulation place-items-center rounded-full border border-white/20 bg-black/50 text-white/90 backdrop-blur-md transition-all hover:bg-black/75 hover:text-white focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black focus-visible:outline-none active:scale-95 @md:h-10 @md:w-10"
-        >
-          <ChevronRight className="h-4 w-4 @md:h-5 @md:w-5" />
-        </button>
-      </div>
-
-      {/* Native scroll-snap horizontal track */}
-      <div
-        ref={trackRef}
-        tabIndex={0}
-        role="group"
-        aria-label="Slides"
-        className="auth-carousel-track flex h-full w-full flex-1 touch-manipulation snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overscroll-x-contain focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:outline-none focus-visible:ring-inset [&::-webkit-scrollbar]:hidden"
-      >
-        {AUTH_SLIDES.map((slide, index) => {
-          const SlideIcon = slide.icon;
-          const isActive = activeIndex === index;
-
-          return (
-            <div
-              key={slide.id}
-              role="group"
-              aria-roledescription="slide"
-              aria-label={`${index + 1} of ${AUTH_SLIDES.length}`}
-              className="relative h-full w-full shrink-0 grow-0 basis-full snap-center overflow-hidden"
-            >
-              <img
-                src={slide.image}
-                alt={slide.alt}
-                width={1200}
-                height={669}
-                fetchPriority={index === 0 ? 'high' : 'low'}
-                loading={index === 0 ? undefined : 'lazy'}
-                decoding={index === 0 ? 'sync' : 'async'}
-                className={cn(
-                  'h-full w-full object-cover object-center transition-transform duration-700 ease-out motion-reduce:transition-none',
-                  isActive ? 'scale-100' : 'scale-105'
-                )}
-              />
-
-              {/* Multi-stop gradient scrim for guaranteed text legibility */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/95 via-black/45 to-black/25"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-radial-[at_50%_20%] from-transparent via-black/10 to-black/55"
-              />
-
-              {/* Slide text & floating stat pill */}
-              <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-end p-5 pb-14 @sm:p-7 @sm:pb-16 @lg:p-10 @lg:pb-20">
-                <div className="mb-2.5 flex flex-wrap items-center gap-2 @sm:mb-3">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-medium tracking-[0.14em] text-white/90 uppercase backdrop-blur-md">
-                    <SlideIcon className="h-3 w-3" />
-                    {slide.eyebrow}
-                  </span>
-                  <span className="hidden items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-2.5 py-1 font-mono text-[11px] text-white/80 backdrop-blur-md @sm:inline-flex">
-                    <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                    {slide.statLabel}: {slide.statValue}
-                  </span>
-                </div>
-
-                <h2 className="font-display max-w-lg text-[clamp(1.375rem,1rem+1.6vw,2.5rem)] leading-[1.1] font-bold tracking-tight text-balance text-white">
-                  {slide.headline}{' '}
-                  <span className="text-white/70">{slide.accentLine}</span>
-                </h2>
-
-                <p className="mt-2 max-w-md text-xs leading-relaxed text-white/75 @sm:mt-3 @sm:text-sm">
-                  {slide.description}
-                </p>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Visually hidden polite live region — empty on load, announces user slide changes */}
-      <p className="sr-only" role="status" aria-live="polite">
-        {announcement}
-      </p>
-
-      {/* Slide markers */}
-      <nav
-        aria-label="Choose a slide"
-        className="absolute inset-x-0 bottom-4 z-20 flex items-center justify-between px-5 @sm:bottom-5 @sm:px-7 @lg:bottom-7 @lg:px-10"
-      >
-        <div className="flex items-center gap-1">
           {AUTH_SLIDES.map((slide, index) => {
             const isActive = activeIndex === index;
+            const isPassed = index < activeIndex;
             return (
               <button
                 key={slide.id}
                 type="button"
                 onClick={() => scrollToSlide(index, { userInitiated: true })}
-                aria-label={`Go to slide ${index + 1}: ${slide.eyebrow}`}
+                aria-label={`Go to slide ${index + 1}: ${slide.tagline}`}
                 aria-current={isActive ? 'true' : undefined}
-                className="group flex min-h-6 min-w-6 touch-manipulation items-center justify-center rounded-full px-1 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+                className="group flex min-h-6 flex-1 touch-manipulation items-center py-2 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
               >
                 <span
                   className={cn(
-                    'block h-1.5 rounded-full transition-all duration-300',
+                    'block w-full rounded-full transition-all duration-300',
                     isActive
-                      ? 'w-7 bg-white shadow-[0_0_12px_rgba(255,255,255,0.45)]'
-                      : 'w-2 bg-white/40 group-hover:bg-white/70'
+                      ? 'h-[3px] bg-white'
+                      : isPassed
+                        ? 'h-[2px] bg-white/65 group-hover:bg-white/90'
+                        : 'h-[2px] bg-white/25 group-hover:bg-white/50'
                   )}
                 />
               </button>
             );
           })}
-        </div>
+        </nav>
+      </div>
 
-        <span
-          aria-hidden="true"
-          className="hidden text-[11px] font-medium tracking-wider text-white/55 uppercase @md:inline"
-        >
-          Swipe or click
-        </span>
-      </nav>
+      {/* Full-bleed native scroll-snap horizontal track */}
+      <div
+        ref={trackRef}
+        tabIndex={0}
+        role="group"
+        aria-label="Slides"
+        onKeyDown={handleKeyDown}
+        className="auth-carousel-track flex h-full w-full touch-manipulation snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overscroll-x-contain focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:outline-none focus-visible:ring-inset [&::-webkit-scrollbar]:hidden"
+      >
+        {AUTH_SLIDES.map((slide, index) => (
+          <div
+            key={slide.id}
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${index + 1} of ${AUTH_SLIDES.length}`}
+            className="relative h-full w-full shrink-0 grow-0 basis-full snap-center overflow-hidden"
+          >
+            <picture className="block h-full w-full">
+              <source
+                media="(orientation: portrait)"
+                srcSet={slide.mobileImage}
+                width={768}
+                height={1376}
+              />
+              <img
+                src={slide.desktopImage}
+                alt={slide.alt}
+                width={1376}
+                height={768}
+                fetchPriority={index === 0 ? 'high' : 'low'}
+                loading={index === 0 ? undefined : 'lazy'}
+                decoding={index === 0 ? 'sync' : 'async'}
+                className="h-full w-full object-cover object-center"
+              />
+            </picture>
+          </div>
+        ))}
+      </div>
+
+      {/* Smooth bottom gradient scrim for legible white + muted-grey copy and pill CTAs */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[56%] bg-linear-to-t from-black/92 via-black/55 to-transparent"
+      />
+
+      {/* Visually hidden polite live region */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </p>
     </section>
   );
 }

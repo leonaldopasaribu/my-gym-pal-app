@@ -23,38 +23,6 @@ describe('AuthHeroSlider', () => {
     expect(secondMarker).not.toHaveAttribute('aria-current');
   });
 
-  it('should advance to next slide and loop back to first when clicking next button', () => {
-    render(<AuthHeroSlider />);
-    const nextButton = screen.getByRole('button', { name: /next slide/i });
-
-    fireEvent.click(nextButton);
-    const secondMarker = screen.getByRole('button', {
-      name: /go to slide 2/i,
-    });
-
-    expect(secondMarker).toHaveAttribute('aria-current', 'true');
-
-    fireEvent.click(nextButton);
-    fireEvent.click(nextButton);
-    const firstMarker = screen.getByRole('button', {
-      name: /go to slide 1/i,
-    });
-
-    expect(firstMarker).toHaveAttribute('aria-current', 'true');
-  });
-
-  it('should loop to last slide when clicking previous button on first slide', () => {
-    render(<AuthHeroSlider />);
-    const prevButton = screen.getByRole('button', { name: /previous slide/i });
-
-    fireEvent.click(prevButton);
-
-    const thirdMarker = screen.getByRole('button', {
-      name: /go to slide 3/i,
-    });
-    expect(thirdMarker).toHaveAttribute('aria-current', 'true');
-  });
-
   it('should jump directly to selected slide when clicking a slide marker button', () => {
     render(<AuthHeroSlider />);
     const thirdMarker = screen.getByRole('button', {
@@ -67,5 +35,21 @@ describe('AuthHeroSlider', () => {
     expect(
       screen.getByRole('button', { name: /go to slide 1/i })
     ).not.toHaveAttribute('aria-current');
+  });
+
+  it('should advance and loop slides when pressing arrow keys on track', () => {
+    render(<AuthHeroSlider />);
+    const track = screen.getByRole('group', { name: /^slides$/i });
+
+    fireEvent.keyDown(track, { key: 'ArrowRight' });
+    expect(
+      screen.getByRole('button', { name: /go to slide 2/i })
+    ).toHaveAttribute('aria-current', 'true');
+
+    fireEvent.keyDown(track, { key: 'ArrowLeft' });
+    fireEvent.keyDown(track, { key: 'ArrowLeft' });
+    expect(
+      screen.getByRole('button', { name: /go to slide 3/i })
+    ).toHaveAttribute('aria-current', 'true');
   });
 });
