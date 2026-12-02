@@ -1,123 +1,83 @@
+import { BODY_BASE_COLOR, BODY_HIGHLIGHT_COLOR } from './muscle-map';
 import {
   SHARE_FORMATS,
   buildShareCaption,
   buildStatTiles,
   formatDistance,
   formatDuration,
+  formatVolume,
   type ShareFormatId,
   type ShareSummary,
   type ShareTotals,
   type StatTile,
 } from './share-card';
 
-// ─── Themes ──────────────────────────────────────────────────────────────────
+// ─── Themes (aligned with My Gym Pal monochrome light/dark design tokens) ────
 
-/**
- * The **carbon** (dark) theme is the flagship — deep graphite background, warm
- * amber accent and cyan rim light, tuned to feel like a Garmin data screen.
- * **volt** is the loud, sporty 2026 sibling and **light** keeps the clean
- * monochrome look for bright feeds.
- */
-export type ShareThemeId = 'dark' | 'light' | 'volt';
+export type ShareThemeId = 'dark' | 'light';
 
 export interface SharePalette {
-  /** Base background colour. */
   bg: string;
-  /** Second stop of the diagonal background gradient. */
-  bgAlt: string;
-  /** Radial accent bloom behind the hero metric (rgba). */
-  glow: string;
-  /** Cool secondary bloom anchoring the bottom of the card (rgba). */
-  glowSoft: string;
-  /** Micro grid lines. */
+  bgGlow: string;
   grid: string;
-  /** Dots inside the body-map panel. */
-  gridDot: string;
-  /** Edge darkening for depth (rgba). */
-  vignette: string;
+  surface: string;
+  surfaceBorder: string;
+  pillBg: string;
+  pillBorder: string;
   text: string;
-  subtext: string;
-  /** Hairline separators. */
+  muted: string;
+  subtle: string;
   line: string;
-  /** Panel / card fill. */
-  panel: string;
-  /** Panel / card border. */
-  panelBorder: string;
-  accent: string;
-  /** Secondary accent used for gradients (rule, ring, glow). */
-  accentAlt: string;
-  /** Text drawn on top of an accent fill. */
-  accentText: string;
+  badgeBg: string;
+  badgeBorder: string;
+  badgeFg: string;
   bodyColor: string;
   highlightColors: string[];
-  /** True for dark backgrounds — flips the speckle overlay. */
   dark: boolean;
 }
 
 export const SHARE_THEMES: Record<ShareThemeId, SharePalette> = {
   dark: {
-    bg: '#07080b',
-    bgAlt: '#101319',
-    glow: 'rgba(255, 122, 26, 0.30)',
-    glowSoft: 'rgba(56, 189, 248, 0.16)',
-    grid: 'rgba(255, 255, 255, 0.035)',
-    gridDot: 'rgba(255, 255, 255, 0.07)',
-    vignette: 'rgba(0, 0, 0, 0.55)',
-    text: '#f8fafc',
-    subtext: '#8c93a1',
+    bg: '#0c0c0d',
+    bgGlow: 'rgba(255, 255, 255, 0.045)',
+    grid: 'rgba(255, 255, 255, 0.032)',
+    surface: '#141416',
+    surfaceBorder: 'rgba(255, 255, 255, 0.09)',
+    pillBg: 'rgba(255, 255, 255, 0.06)',
+    pillBorder: 'rgba(255, 255, 255, 0.11)',
+    text: '#fafafa',
+    muted: '#9e9ea7',
+    subtle: '#6e6e77',
     line: 'rgba(255, 255, 255, 0.09)',
-    panel: 'rgba(255, 255, 255, 0.035)',
-    panelBorder: 'rgba(255, 255, 255, 0.11)',
-    accent: '#ff7a1a',
-    accentAlt: '#ff2d55',
-    accentText: '#0a0a0b',
-    bodyColor: '#333844',
-    highlightColors: ['#ffd08a', '#ff9433', '#ff5e00'],
+    badgeBg: '#1c1c1f',
+    badgeBorder: 'rgba(255, 255, 255, 0.14)',
+    badgeFg: '#fafafa',
+    bodyColor: BODY_BASE_COLOR,
+    highlightColors: [BODY_HIGHLIGHT_COLOR, BODY_HIGHLIGHT_COLOR],
     dark: true,
   },
   light: {
-    bg: '#f4f6f9',
-    bgAlt: '#ffffff',
-    glow: 'rgba(255, 122, 26, 0.18)',
-    glowSoft: 'rgba(56, 189, 248, 0.12)',
-    grid: 'rgba(10, 12, 16, 0.035)',
-    gridDot: 'rgba(10, 12, 16, 0.07)',
-    vignette: 'rgba(12, 14, 20, 0.10)',
-    text: '#0a0c11',
-    subtext: '#5a6272',
-    line: 'rgba(10, 12, 16, 0.10)',
-    panel: 'rgba(255, 255, 255, 0.75)',
-    panelBorder: 'rgba(10, 12, 16, 0.10)',
-    accent: '#ea580c',
-    accentAlt: '#f59e0b',
-    accentText: '#ffffff',
-    bodyColor: '#d5dae2',
-    highlightColors: ['#fdba74', '#fb923c', '#f97316'],
+    bg: '#ffffff',
+    bgGlow: 'rgba(0, 0, 0, 0.028)',
+    grid: 'rgba(0, 0, 0, 0.032)',
+    surface: '#f8f8f9',
+    surfaceBorder: 'rgba(0, 0, 0, 0.08)',
+    pillBg: 'rgba(0, 0, 0, 0.045)',
+    pillBorder: 'rgba(0, 0, 0, 0.09)',
+    text: '#141416',
+    muted: '#6b6b73',
+    subtle: '#9a9aa2',
+    line: 'rgba(0, 0, 0, 0.08)',
+    badgeBg: '#141416',
+    badgeBorder: 'rgba(0, 0, 0, 0.12)',
+    badgeFg: '#fafafa',
+    bodyColor: '#d4d4d8',
+    highlightColors: [BODY_HIGHLIGHT_COLOR, BODY_HIGHLIGHT_COLOR],
     dark: false,
-  },
-  volt: {
-    bg: '#04070a',
-    bgAlt: '#0a1512',
-    glow: 'rgba(198, 255, 0, 0.22)',
-    glowSoft: 'rgba(0, 229, 255, 0.20)',
-    grid: 'rgba(214, 255, 170, 0.05)',
-    gridDot: 'rgba(214, 255, 170, 0.09)',
-    vignette: 'rgba(0, 0, 0, 0.60)',
-    text: '#f4ffe4',
-    subtext: '#9fb08f',
-    line: 'rgba(214, 255, 170, 0.12)',
-    panel: 'rgba(198, 255, 0, 0.045)',
-    panelBorder: 'rgba(214, 255, 170, 0.16)',
-    accent: '#c6ff00',
-    accentAlt: '#00e5ff',
-    accentText: '#04070a',
-    bodyColor: '#2b3a33',
-    highlightColors: ['#eaff8a', '#b8ff2e', '#7cff00'],
-    dark: true,
   },
 };
 
-export const SHARE_THEME_IDS: ShareThemeId[] = ['dark', 'volt', 'light'];
+export const SHARE_THEME_IDS: ShareThemeId[] = ['dark', 'light'];
 
 /** Colors handed to the body map so the PNG matches the card theme. */
 export function bodyMapColors(themeId: ShareThemeId) {
@@ -139,14 +99,13 @@ async function ensureFonts(): Promise<void> {
   if (!fonts?.load) return;
   try {
     await Promise.all([
-      fonts.load(`700 168px ${FONT_DISPLAY}`),
       fonts.load(`700 96px ${FONT_DISPLAY}`),
-      fonts.load(`700 40px ${FONT_DISPLAY}`),
-      fonts.load(`600 32px ${FONT_MONO}`),
-      fonts.load(`500 32px ${FONT_MONO}`),
-      fonts.load(`500 32px ${FONT_SANS}`),
-      fonts.load(`600 32px ${FONT_SANS}`),
-      fonts.load(`italic 500 32px ${FONT_SANS}`),
+      fonts.load(`700 56px ${FONT_DISPLAY}`),
+      fonts.load(`600 32px ${FONT_DISPLAY}`),
+      fonts.load(`600 24px ${FONT_MONO}`),
+      fonts.load(`500 24px ${FONT_MONO}`),
+      fonts.load(`500 28px ${FONT_SANS}`),
+      fonts.load(`600 28px ${FONT_SANS}`),
     ]);
     await fonts.ready;
   } catch {
@@ -240,7 +199,6 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    // Fallback for browsers/contexts without the async clipboard API.
     try {
       const textarea = document.createElement('textarea');
       textarea.value = text;
@@ -259,6 +217,8 @@ export async function copyToClipboard(text: string): Promise<boolean> {
 }
 
 // ─── Draw helpers ────────────────────────────────────────────────────────────
+
+type Px = (value: number) => number;
 
 function roundRect(
   ctx: CanvasRenderingContext2D,
@@ -282,7 +242,6 @@ function roundRect(
   ctx.closePath();
 }
 
-/** Letter-spaced uppercase label (canvas has no reliable tracking support). */
 function drawTracked(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -291,7 +250,6 @@ function drawTracked(
   tracking: number,
   align: 'left' | 'center' | 'right' = 'left'
 ) {
-  // Manual alignment below — canvas alignment must stay 'left' here.
   const prevAlign = ctx.textAlign;
   ctx.textAlign = 'left';
 
@@ -308,6 +266,19 @@ function drawTracked(
   });
 
   ctx.textAlign = prevAlign;
+}
+
+function trackedWidth(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  tracking: number
+): number {
+  const chars = text.split('');
+  if (!chars.length) return 0;
+  return (
+    chars.reduce((sum, char) => sum + ctx.measureText(char).width, 0) +
+    tracking * (chars.length - 1)
+  );
 }
 
 function wrapLines(
@@ -333,7 +304,6 @@ function wrapLines(
   return lines;
 }
 
-/** Truncates with an ellipsis so long exercise names never break the layout. */
 function fitText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -371,98 +341,7 @@ function vLine(
   ctx.stroke();
 }
 
-/** HUD-style corner brackets, like a Garmin data screen. */
-function drawCorners(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  len: number
-) {
-  ctx.beginPath();
-  // top-left
-  ctx.moveTo(x, y + len);
-  ctx.lineTo(x, y);
-  ctx.lineTo(x + len, y);
-  // top-right
-  ctx.moveTo(x + w - len, y);
-  ctx.lineTo(x + w, y);
-  ctx.lineTo(x + w, y + len);
-  // bottom-right
-  ctx.moveTo(x + w, y + h - len);
-  ctx.lineTo(x + w, y + h);
-  ctx.lineTo(x + w - len, y + h);
-  // bottom-left
-  ctx.moveTo(x + len, y + h);
-  ctx.lineTo(x, y + h);
-  ctx.lineTo(x, y + h - len);
-  ctx.stroke();
-}
-
-/** Splits "12,400 kg" into a big number and a small unit. */
-function splitValue(value: string): { num: string; unit: string } {
-  const match = value.match(/^([\d.,:]+)\s*(.*)$/);
-  if (!match) return { num: value, unit: '' };
-  return { num: match[1], unit: match[2] };
-}
-
-// ─── Decoration helpers (Garmin-inspired HUD) ────────────────────────────────
-
-type Px = (value: number) => number;
-
-/** Sporty accent ramp used for the muscle-split bar and legend chips. */
-const GROUP_COLORS = [
-  '#ff7a1a',
-  '#38bdf8',
-  '#34d399',
-  '#facc15',
-  '#ef4444',
-  '#a78bfa',
-  '#fb7185',
-  '#22d3ee',
-];
-
-export function groupColor(index: number): string {
-  return GROUP_COLORS[index % GROUP_COLORS.length];
-}
-
-function trackedWidth(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  tracking: number
-): number {
-  const chars = text.split('');
-  if (!chars.length) return 0;
-  return (
-    chars.reduce((sum, char) => sum + ctx.measureText(char).width, 0) +
-    tracking * (chars.length - 1)
-  );
-}
-
-/** Deterministic speckle so repeated renders (preview vs share) match. */
-function drawSpeckle(
-  ctx: CanvasRenderingContext2D,
-  W: number,
-  H: number,
-  palette: SharePalette,
-  px: Px
-) {
-  let seed = 20260119;
-  const rand = () => {
-    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-    return seed / 0x7fffffff;
-  };
-  ctx.fillStyle = palette.dark
-    ? 'rgba(255, 255, 255, 0.05)'
-    : 'rgba(10, 12, 16, 0.05)';
-  const count = Math.round((W * H) / 2400);
-  for (let i = 0; i < count; i += 1) {
-    ctx.fillRect(rand() * W, rand() * H, px(2), px(2));
-  }
-}
-
-/** Layered backdrop: gradient, dual bloom, grid, hatch and vignette. */
+/** Minimalist backdrop matching the app header & auth page visual language. */
 function drawBackground(
   ctx: CanvasRenderingContext2D,
   W: number,
@@ -470,95 +349,40 @@ function drawBackground(
   palette: SharePalette,
   px: Px
 ) {
-  const base = ctx.createLinearGradient(0, 0, W, H);
-  base.addColorStop(0, palette.bg);
-  base.addColorStop(1, palette.bgAlt);
-  ctx.fillStyle = base;
+  ctx.fillStyle = palette.bg;
   ctx.fillRect(0, 0, W, H);
 
-  const bloom = ctx.createRadialGradient(
-    W * 0.84,
-    H * 0.04,
-    0,
-    W * 0.84,
-    H * 0.04,
-    W * 0.85
-  );
-  bloom.addColorStop(0, palette.glow);
-  bloom.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = bloom;
-  ctx.fillRect(0, 0, W, H);
-
-  const bloomSoft = ctx.createRadialGradient(
-    W * 0.08,
-    H * 1.02,
-    0,
-    W * 0.08,
-    H * 1.02,
-    W * 0.72
-  );
-  bloomSoft.addColorStop(0, palette.glowSoft);
-  bloomSoft.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = bloomSoft;
-  ctx.fillRect(0, 0, W, H);
-
+  // Whisper-thin architectural grid across the top band
   ctx.save();
+  const gridHeight = Math.min(H * 0.42, px(540));
   ctx.strokeStyle = palette.grid;
   ctx.lineWidth = px(1.5);
-  const gap = px(96);
-  const inset = px(24);
-  for (let gx = gap; gx < W - inset; gx += gap)
-    vLine(ctx, gx, inset, H - inset);
-  for (let gy = gap; gy < H - inset; gy += gap)
-    hLine(ctx, inset, W - inset, gy);
-  ctx.restore();
-
-  ctx.save();
-  ctx.globalAlpha = 0.05;
-  ctx.strokeStyle = palette.accent;
-  ctx.lineWidth = px(3);
-  for (let i = 0; i < 7; i += 1) {
-    const off = i * px(34);
-    ctx.beginPath();
-    ctx.moveTo(W * 0.72 + off, -px(20));
-    ctx.lineTo(W + off, H * 0.34);
-    ctx.stroke();
+  const step = px(64);
+  for (let gx = step; gx < W; gx += step) {
+    vLine(ctx, gx, 0, gridHeight);
   }
+  for (let gy = step; gy < gridHeight; gy += step) {
+    hLine(ctx, 0, W, gy);
+  }
+
+  // Smooth fade-out mask at bottom of the grid
+  const fade = ctx.createLinearGradient(0, gridHeight * 0.4, 0, gridHeight);
+  fade.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  fade.addColorStop(1, palette.bg);
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, gridHeight * 0.4, W, gridHeight * 0.62);
   ctx.restore();
 
-  drawSpeckle(ctx, W, H, palette, px);
-
-  const vignette = ctx.createRadialGradient(
-    W / 2,
-    H * 0.38,
-    W * 0.2,
-    W / 2,
-    H * 0.38,
-    W * 1.15
-  );
-  vignette.addColorStop(0, 'rgba(0,0,0,0)');
-  vignette.addColorStop(1, palette.vignette);
-  ctx.fillStyle = vignette;
+  // Subtle soft glow near top-left (same as body radial gradient in index.css)
+  const topGlow = ctx.createRadialGradient(W * 0.2, 0, 0, W * 0.2, 0, W * 0.85);
+  topGlow.addColorStop(0, palette.bgGlow);
+  topGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = topGlow;
   ctx.fillRect(0, 0, W, H);
 }
 
-/** Thin rounded frame inset from the artboard edge. */
-function drawFrame(
-  ctx: CanvasRenderingContext2D,
-  W: number,
-  H: number,
-  palette: SharePalette,
-  px: Px
-) {
-  const inset = px(22);
-  ctx.strokeStyle = palette.panelBorder;
-  ctx.lineWidth = px(2);
-  roundRect(ctx, inset, inset, W - inset * 2, H - inset * 2, px(36));
-  ctx.stroke();
-}
-
-/** Rounded-square brand badge with a chevron mark. */
-function drawLogoBadge(
+/** Authentic minimalist monochrome dumbbell badge matching AppHeader. */
+function drawBrandMark(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -566,265 +390,108 @@ function drawLogoBadge(
   palette: SharePalette,
   px: Px
 ) {
-  const gradient = ctx.createLinearGradient(x, y, x + size, y + size);
-  gradient.addColorStop(0, palette.accent);
-  gradient.addColorStop(1, palette.accentAlt);
-  ctx.fillStyle = gradient;
   roundRect(ctx, x, y, size, size, size * 0.3);
+  ctx.fillStyle = palette.badgeBg;
+  ctx.fill();
+  ctx.strokeStyle = palette.badgeBorder;
+  ctx.lineWidth = px(2);
+  ctx.stroke();
+
+  // Crisp centered dumbbell glyph
+  const cx = x + size / 2;
+  const cy = y + size / 2;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-Math.PI / 4);
+  ctx.fillStyle = palette.badgeFg;
+  ctx.strokeStyle = palette.badgeFg;
+  ctx.lineCap = 'round';
+
+  // Center bar
+  ctx.lineWidth = Math.max(2, size * 0.085);
+  ctx.beginPath();
+  ctx.moveTo(-size * 0.24, 0);
+  ctx.lineTo(size * 0.24, 0);
+  ctx.stroke();
+
+  // Inner plates
+  const innerW = size * 0.085;
+  const innerH = size * 0.34;
+  roundRect(ctx, -size * 0.23, -innerH / 2, innerW, innerH, innerW / 2);
+  ctx.fill();
+  roundRect(ctx, size * 0.23 - innerW, -innerH / 2, innerW, innerH, innerW / 2);
   ctx.fill();
 
-  const u = size / 10;
-  ctx.save();
-  ctx.translate(x + size / 2, y + size / 2);
-  ctx.fillStyle = palette.accentText;
-  ctx.beginPath();
-  ctx.moveTo(-u * 1.7, -u * 2.7);
-  ctx.lineTo(-u * 0.1, -u * 2.7);
-  ctx.lineTo(u * 1.9, 0);
-  ctx.lineTo(-u * 0.1, u * 2.7);
-  ctx.lineTo(-u * 1.7, u * 2.7);
-  ctx.lineTo(u * 0.4, 0);
-  ctx.closePath();
+  // Outer plates
+  const outerW = size * 0.075;
+  const outerH = size * 0.22;
+  roundRect(ctx, -size * 0.32, -outerH / 2, outerW, outerH, outerW / 2);
   ctx.fill();
+  roundRect(ctx, size * 0.32 - outerW, -outerH / 2, outerW, outerH, outerW / 2);
+  ctx.fill();
+
   ctx.restore();
 }
 
-interface ChipOptions {
-  px: Px;
-  palette: SharePalette;
-  /** Optional leading dot colour (accent / accentAlt). */
-  dot?: string;
-  /** Fill the chip with the accent colour instead of the panel colour. */
-  filled?: boolean;
+/** Draws "My Gym Pal" in the same subtle tonal cadence as AppHeader. */
+function drawBrandWordmark(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  baselineY: number,
+  fontSize: number,
+  palette: SharePalette,
+  px: Px
+) {
+  ctx.font = `700 ${px(fontSize)}px ${FONT_DISPLAY}`;
+  const gap = px(6);
+  let cursor = x;
+
+  const segments = [
+    { text: 'My', color: palette.text },
+    { text: 'Gym', color: palette.muted },
+    { text: 'Pal', color: palette.text },
+  ];
+
+  segments.forEach((segment, index) => {
+    ctx.fillStyle = segment.color;
+    ctx.fillText(segment.text, cursor, baselineY);
+    cursor += ctx.measureText(segment.text).width;
+    if (index < segments.length - 1) cursor += gap;
+  });
 }
 
-/** Pill-shaped status chip. Returns the width so chips can be laid in a row. */
-function drawChip(
+function drawPill(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   h: number,
   label: string,
-  { px, palette, dot, filled }: ChipOptions
-): number {
-  const padX = px(20);
-  const tracking = px(3);
-  ctx.font = `600 ${px(19)}px ${FONT_MONO}`;
-  const text = label.toUpperCase();
-  const textW = trackedWidth(ctx, text, tracking);
-  const dotW = dot ? px(18) : 0;
-  const width = padX * 2 + dotW + textW;
-
-  roundRect(ctx, x, y, width, h, h / 2);
-  ctx.fillStyle = filled ? palette.accent : palette.panel;
-  ctx.fill();
-  if (!filled) {
-    ctx.strokeStyle = palette.panelBorder;
-    ctx.lineWidth = px(2);
-    ctx.stroke();
-  }
-
-  const baseline = y + h / 2 + px(6);
-  if (dot) {
-    ctx.fillStyle = dot;
-    ctx.beginPath();
-    ctx.arc(x + padX + px(5), y + h / 2, px(5), 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.fillStyle = filled ? palette.accentText : palette.text;
-  drawTracked(ctx, text, x + padX + dotW, baseline, tracking);
-  return width;
-}
-
-/** Circular gauge — Garmin signature progress ring with tick marks. */
-function drawRing(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  r: number,
-  thickness: number,
-  progress: number,
   palette: SharePalette,
   px: Px,
-  value: string,
-  label: string
-) {
-  ctx.save();
-  ctx.strokeStyle = palette.line;
-  ctx.lineWidth = px(2);
-  for (let i = 0; i < 36; i += 1) {
-    const angle = (i / 36) * Math.PI * 2;
-    const inner = r + thickness * 1.5;
-    const outer = inner + (i % 3 === 0 ? px(10) : px(5));
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(angle) * inner, cy + Math.sin(angle) * inner);
-    ctx.lineTo(cx + Math.cos(angle) * outer, cy + Math.sin(angle) * outer);
-    ctx.stroke();
-  }
-  ctx.restore();
+  align: 'left' | 'right' = 'left'
+): number {
+  const padX = px(18);
+  const tracking = px(2.2);
+  ctx.font = `500 ${px(17)}px ${FONT_MONO}`;
+  const text = label.toUpperCase();
+  const textW = trackedWidth(ctx, text, tracking);
+  const width = padX * 2 + textW;
+  const drawX = align === 'right' ? x - width : x;
 
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.lineWidth = thickness;
-  ctx.strokeStyle = palette.line;
+  roundRect(ctx, drawX, y, width, h, h / 2);
+  ctx.fillStyle = palette.pillBg;
+  ctx.fill();
+  ctx.strokeStyle = palette.pillBorder;
+  ctx.lineWidth = px(1.5);
   ctx.stroke();
-
-  const start = -Math.PI / 2;
-  const clamped = Math.max(0.02, Math.min(1, progress));
-  const arc = ctx.createLinearGradient(cx - r, cy + r, cx + r, cy - r);
-  arc.addColorStop(0, palette.accent);
-  arc.addColorStop(1, palette.accentAlt);
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, start, start + Math.PI * 2 * clamped);
-  ctx.lineWidth = thickness;
-  ctx.strokeStyle = arc;
-  ctx.lineCap = 'round';
-  ctx.stroke();
-  ctx.lineCap = 'butt';
 
   ctx.fillStyle = palette.text;
-  ctx.font = `700 ${px(64)}px ${FONT_DISPLAY}`;
-  ctx.textAlign = 'center';
-  ctx.fillText(value, cx, cy + px(14));
-  ctx.fillStyle = palette.subtext;
-  ctx.font = `600 ${px(16)}px ${FONT_MONO}`;
-  drawTracked(ctx, label, cx, cy + px(44), px(3), 'center');
-  ctx.textAlign = 'left';
-}
-
-interface LegendItem {
-  label: string;
-  value: number;
-  color: string;
-}
-
-function legendChipWidth(
-  ctx: CanvasRenderingContext2D,
-  label: string,
-  value: string,
-  px: Px
-): number {
-  ctx.font = `600 ${px(17)}px ${FONT_MONO}`;
-  const tracking = px(2);
-  const textW = trackedWidth(ctx, label, tracking);
-  const valueW = ctx.measureText(value).width;
-  return px(34) + textW + px(10) + valueW + px(16);
-}
-
-/** Legend chip: colour dot + group name + set count. */
-function drawLegendChip(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  label: string,
-  value: string,
-  color: string,
-  palette: SharePalette,
-  px: Px
-): number {
-  const h = px(34);
-  const width = legendChipWidth(ctx, label, value, px);
-  roundRect(ctx, x, y, width, h, h / 2);
-  ctx.fillStyle = palette.panel;
-  ctx.fill();
-  ctx.strokeStyle = palette.panelBorder;
-  ctx.lineWidth = px(2);
-  ctx.stroke();
-
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(x + px(18), y + h / 2, px(6), 0, Math.PI * 2);
-  ctx.fill();
-
-  const baseline = y + h / 2 + px(6);
-  ctx.fillStyle = palette.text;
-  ctx.font = `600 ${px(17)}px ${FONT_MONO}`;
-  drawTracked(ctx, label, x + px(34), baseline, px(2));
-
-  ctx.fillStyle = palette.subtext;
-  ctx.fillText(
-    value,
-    x + px(34) + trackedWidth(ctx, label, px(2)) + px(10),
-    baseline
-  );
+  drawTracked(ctx, text, drawX + padX, y + h / 2 + px(6), tracking);
   return width;
 }
 
-/** Rounded "data field" card, Garmin Connect style. */
-function drawDataCard(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  tile: StatTile,
-  ratio: number,
-  palette: SharePalette,
-  px: Px
-) {
-  roundRect(ctx, x, y, w, h, px(22));
-  ctx.fillStyle = palette.panel;
-  ctx.fill();
-  ctx.strokeStyle = palette.panelBorder;
-  ctx.lineWidth = px(2);
-  ctx.stroke();
-
-  ctx.fillStyle = palette.accent;
-  ctx.beginPath();
-  ctx.arc(x + px(26), y + px(30), px(5), 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = palette.subtext;
-  ctx.font = `600 ${px(17)}px ${FONT_MONO}`;
-  drawTracked(ctx, tile.label.toUpperCase(), x + px(40), y + px(37), px(2));
-
-  const { num, unit } = splitValue(tile.value);
-  const maxW = w - px(44);
-  const sizeCap = Math.min(58, h / 2.6);
-  let size = sizeCap;
-  const measure = () => {
-    ctx.font = `700 ${px(size)}px ${FONT_DISPLAY}`;
-    const numW = ctx.measureText(num).width;
-    ctx.font = `600 ${px(Math.max(15, size * 0.44))}px ${FONT_MONO}`;
-    const unitW = unit ? ctx.measureText(unit).width + px(6) : 0;
-    return { numW, unitW };
-  };
-  let measured = measure();
-  while (size > 24 && measured.numW + measured.unitW > maxW) {
-    size -= 2;
-    measured = measure();
-  }
-
-  const baseline = y + h - px(30);
-  ctx.fillStyle = palette.text;
-  ctx.font = `700 ${px(size)}px ${FONT_DISPLAY}`;
-  ctx.fillText(num, x + px(24), baseline);
-  if (unit) {
-    ctx.fillStyle = palette.subtext;
-    ctx.font = `600 ${px(Math.max(15, size * 0.44))}px ${FONT_MONO}`;
-    ctx.fillText(unit, x + px(24) + measured.numW + px(6), baseline);
-  }
-
-  const railY = y + h - px(16);
-  const railW = w - px(48);
-  ctx.fillStyle = palette.line;
-  roundRect(ctx, x + px(24), railY, railW, px(5), px(3));
-  ctx.fill();
-  ctx.fillStyle = palette.accent;
-  roundRect(
-    ctx,
-    x + px(24),
-    railY,
-    Math.max(px(12), railW * Math.max(0.06, Math.min(1, ratio))),
-    px(5),
-    px(3)
-  );
-  ctx.fill();
-}
-
-/** Row of data field cards, each with a decorative progress rail. */
-function drawStatCards(
+/** Clean unified metrics strip with subtle vertical hairlines (no fake progress bars). */
+function drawMetricsStrip(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -834,86 +501,48 @@ function drawStatCards(
   palette: SharePalette,
   px: Px
 ) {
-  const gap = px(16);
-  const cardW = (w - gap * (tiles.length - 1)) / tiles.length;
-  const numbers = tiles.map(
-    (tile) => Number(tile.value.replace(/[^\d.]/g, '')) || 0
-  );
-  const max = Math.max(...numbers, 1);
+  const radius = px(24);
+  roundRect(ctx, x, y, w, h, radius);
+  ctx.fillStyle = palette.surface;
+  ctx.fill();
+  ctx.strokeStyle = palette.surfaceBorder;
+  ctx.lineWidth = px(1.5);
+  ctx.stroke();
+
+  const colW = w / tiles.length;
+  const valueSize = tiles.length >= 4 ? 42 : 48;
 
   tiles.forEach((tile, index) => {
-    drawDataCard(
+    const colX = x + index * colW;
+    if (index > 0) {
+      ctx.strokeStyle = palette.line;
+      ctx.lineWidth = px(1.5);
+      vLine(ctx, colX, y + px(24), y + h - px(24));
+    }
+
+    const padX = px(26);
+    const maxW = colW - padX * 2;
+
+    ctx.fillStyle = palette.muted;
+    ctx.font = `500 ${px(16)}px ${FONT_MONO}`;
+    drawTracked(
       ctx,
-      x + index * (cardW + gap),
-      y,
-      cardW,
-      h,
-      tile,
-      numbers[index] / max,
-      palette,
-      px
+      tile.label.toUpperCase(),
+      colX + padX,
+      y + px(40),
+      px(2.4)
     );
+
+    let size = valueSize;
+    ctx.font = `700 ${px(size)}px ${FONT_DISPLAY}`;
+    while (size > 24 && ctx.measureText(tile.value).width > maxW) {
+      size -= 2;
+      ctx.font = `700 ${px(size)}px ${FONT_DISPLAY}`;
+    }
+
+    ctx.fillStyle = palette.text;
+    ctx.fillText(tile.value, colX + padX, y + h - px(30));
   });
-}
-
-/** Proportional muscle-split bar + legend. Returns the next y position. */
-function drawSplitSection(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  groups: { group: string; sets: number }[],
-  totalSets: number,
-  palette: SharePalette,
-  px: Px
-): number {
-  ctx.fillStyle = palette.accent;
-  ctx.font = `600 ${px(19)}px ${FONT_MONO}`;
-  drawTracked(ctx, 'MUSCLE SPLIT', x, y + px(20), px(4));
-
-  ctx.fillStyle = palette.subtext;
-  drawTracked(ctx, `${totalSets} SETS`, x + w, y + px(20), px(3), 'right');
-
-  const barY = y + px(38);
-  const barH = px(18);
-  ctx.fillStyle = palette.line;
-  roundRect(ctx, x, barY, w, barH, barH / 2);
-  ctx.fill();
-
-  const gap = px(5);
-  const usable = w - gap * (groups.length - 1);
-  const total = groups.reduce((sum, entry) => sum + entry.sets, 0) || 1;
-  let cursor = x;
-  groups.forEach((entry, index) => {
-    const segW = Math.max(barH, (usable * entry.sets) / total);
-    ctx.fillStyle = groupColor(index);
-    roundRect(ctx, cursor, barY, segW, barH, barH / 2);
-    ctx.fill();
-    cursor += segW + gap;
-  });
-
-  const legendY = barY + barH + px(22);
-  const maxX = x + w;
-  let lx = x;
-  groups.forEach((entry, index) => {
-    const label = entry.group.toUpperCase();
-    const value = `${entry.sets}`;
-    const chipW = legendChipWidth(ctx, label, value, px);
-    if (lx + chipW > maxX) return;
-    drawLegendChip(
-      ctx,
-      lx,
-      legendY,
-      label,
-      value,
-      groupColor(index),
-      palette,
-      px
-    );
-    lx += chipW + px(10);
-  });
-
-  return legendY + px(34) + px(28);
 }
 
 // ─── Card renderer ───────────────────────────────────────────────────────────
@@ -937,34 +566,55 @@ export interface RenderedShareCard {
 
 const VIEW_LABELS = ['FRONT', 'BACK'];
 
-/** True when the day only holds cardio work (no lifting volume). */
 function isCardioDay(totals: ShareTotals): boolean {
   return (
     totals.volume === 0 && (totals.distanceKm > 0 || totals.durationMinutes > 0)
   );
 }
 
-/** Headline metric drawn huge in the hero block. */
-function heroMetric(summary: ShareSummary): StatTile {
+/** Compact, high-signal stat strip (max 4 metrics). */
+function buildCleanMetrics(summary: ShareSummary, streak?: number): StatTile[] {
   const totals = summary.totals;
+  if (!summary.hasWorkout) {
+    return streak && streak > 0
+      ? [
+          { label: 'Status', value: 'Recovery' },
+          { label: 'Streak', value: `${streak}d` },
+        ]
+      : [{ label: 'Status', value: 'Rest day' }];
+  }
+
   if (isCardioDay(totals)) {
-    return totals.distanceKm > 0
-      ? { label: 'Distance covered', value: formatDistance(totals.distanceKm) }
-      : {
-          label: 'Time in motion',
-          value: formatDuration(totals.durationMinutes),
-        };
+    return buildStatTiles(summary, streak).slice(0, 4);
   }
-  if (totals.reps > 0) {
-    return { label: '', value: `${totals.reps} reps` };
+
+  const metrics: StatTile[] = [];
+  if (totals.volume > 0) {
+    metrics.push({ label: 'Volume', value: formatVolume(totals.volume) });
+  } else if (totals.reps > 0) {
+    metrics.push({ label: 'Reps', value: `${totals.reps}` });
   }
-  if (totals.sets > 0) {
-    return { label: '', value: `${totals.sets} sets` };
+  metrics.push({ label: 'Sets', value: `${totals.sets}` });
+  if (totals.topWeight > 0) {
+    metrics.push({ label: 'Top set', value: `${totals.topWeight}kg` });
+  } else {
+    metrics.push({ label: 'Exercises', value: `${totals.exercises}` });
   }
-  return { label: 'Session', value: '0' };
+  if (streak && streak > 0) {
+    metrics.push({ label: 'Streak', value: `${streak}d` });
+  } else if (totals.durationMinutes > 0) {
+    metrics.push({
+      label: 'Duration',
+      value: formatDuration(totals.durationMinutes),
+    });
+  } else if (metrics.length < 4 && totals.topWeight > 0) {
+    metrics.push({ label: 'Exercises', value: `${totals.exercises}` });
+  }
+
+  return metrics.slice(0, 4);
 }
 
-interface BodyPanelOptions {
+interface BodyStageOptions {
   x: number;
   y: number;
   w: number;
@@ -972,82 +622,32 @@ interface BodyPanelOptions {
   px: Px;
   palette: SharePalette;
   bodySvgs: SVGSVGElement[];
-  legend: LegendItem[];
+  groups: { group: string; sets: number }[];
 }
 
-/** Shared panel chrome: fill, border, dot grid, hatch and HUD brackets. */
-function drawPanelChrome(
+/** Clean monochrome body-map stage — no dot grids, hatch lines, or HUD brackets. */
+async function drawBodyStage(
   ctx: CanvasRenderingContext2D,
-  { x, y, w, h, px, palette }: Omit<BodyPanelOptions, 'bodySvgs' | 'legend'>
+  { x, y, w, h, px, palette, bodySvgs, groups }: BodyStageOptions
 ) {
-  const radius = px(26);
-  ctx.fillStyle = palette.panel;
+  const radius = px(28);
   roundRect(ctx, x, y, w, h, radius);
+  ctx.fillStyle = palette.surface;
   ctx.fill();
-  ctx.strokeStyle = palette.panelBorder;
-  ctx.lineWidth = px(2);
+  ctx.strokeStyle = palette.surfaceBorder;
+  ctx.lineWidth = px(1.5);
   ctx.stroke();
 
-  ctx.save();
-  roundRect(ctx, x, y, w, h, radius);
-  ctx.clip();
-  ctx.fillStyle = palette.gridDot;
-  const gap = px(40);
-  for (let dx = x + gap / 2; dx < x + w; dx += gap) {
-    for (let dy = y + gap / 2; dy < y + h; dy += gap) {
-      ctx.fillRect(dx, dy, px(3), px(3));
-    }
-  }
-  ctx.globalAlpha = 0.05;
-  ctx.strokeStyle = palette.accent;
-  ctx.lineWidth = px(3);
-  for (let i = -2; i < 6; i += 1) {
-    const off = i * px(64);
-    ctx.beginPath();
-    ctx.moveTo(x + off, y + h);
-    ctx.lineTo(x + off + w * 0.5, y);
-    ctx.stroke();
-  }
-  ctx.restore();
-  ctx.globalAlpha = 1;
-
-  ctx.strokeStyle = palette.accent;
-  ctx.lineWidth = px(5);
-  drawCorners(ctx, x + px(14), y + px(14), w - px(28), h - px(28), px(44));
-}
-
-/** Body-map HUD panel with rasterised figures and a muscle legend. */
-async function drawBodyPanel(
-  ctx: CanvasRenderingContext2D,
-  { x, y, w, h, px, palette, bodySvgs, legend }: BodyPanelOptions
-) {
-  drawPanelChrome(ctx, { x, y, w, h, px, palette });
-
-  const hasHeader = h >= px(320);
-  if (hasHeader) {
-    ctx.fillStyle = palette.accent;
-    ctx.font = `600 ${px(19)}px ${FONT_MONO}`;
-    drawTracked(ctx, 'MUSCLE MAP', x + px(42), y + px(54), px(4));
-    ctx.fillStyle = palette.subtext;
-    ctx.font = `500 ${px(18)}px ${FONT_MONO}`;
-    drawTracked(
-      ctx,
-      `${bodySvgs.length} VIEW${bodySvgs.length > 1 ? 'S' : ''}`,
-      x + w - px(42),
-      y + px(54),
-      px(3),
-      'right'
-    );
-  }
-
   const svgs = bodySvgs.slice(0, 2);
-  const labelH = px(38);
-  const topPad = hasHeader ? px(86) : px(34);
-  const figureGap = px(56);
-  const available = h - topPad - labelH - px(28);
-  // Cap the raster height so tall artboards don't produce a blurred giant.
-  const figureH = Math.max(px(110), Math.min(available, px(640)));
-  const figureW = figureH / 2; // react-body-highlighter uses a 100×200 viewBox
+  const showPills = groups.length > 0 && h >= px(420);
+  const pillAreaH = showPills ? px(68) : px(16);
+  const labelH = px(32);
+  const topPad = px(36);
+  const figureGap = px(72);
+  const available = h - topPad - labelH - pillAreaH - px(16);
+
+  const figureH = Math.max(px(140), Math.min(available, px(620)));
+  const figureW = figureH / 2;
   const totalW = figureW * svgs.length + figureGap * (svgs.length - 1);
   const startX = x + (w - totalW) / 2;
   const figureTop = y + topPad + Math.max(0, (available - figureH) / 2);
@@ -1063,61 +663,148 @@ async function drawBodyPanel(
   images.forEach((image, index) => {
     const fx = startX + index * (figureW + figureGap);
     ctx.drawImage(image, fx, figureTop, figureW, figureH);
-    ctx.fillStyle = palette.subtext;
-    ctx.font = `600 ${px(20)}px ${FONT_MONO}`;
+    ctx.fillStyle = palette.subtle;
+    ctx.font = `500 ${px(16)}px ${FONT_MONO}`;
     drawTracked(
       ctx,
       VIEW_LABELS[index] ?? '',
       fx + figureW / 2,
-      figureTop + figureH + px(28),
-      px(4),
+      figureTop + figureH + px(26),
+      px(3.5),
       'center'
     );
   });
 
-  if (legend.length && h >= px(430)) {
-    const ly = y + h - px(58);
-    const maxX = x + w - px(42);
-    let lx = x + px(42);
-    legend.forEach((item) => {
-      const chipW = legendChipWidth(ctx, item.label, `${item.value}`, px);
-      if (lx + chipW > maxX) return;
-      drawLegendChip(
-        ctx,
-        lx,
-        ly,
-        item.label,
-        `${item.value}`,
-        item.color,
-        palette,
-        px
-      );
-      lx += chipW + px(10);
+  if (showPills) {
+    const pillH = px(36);
+    const pillY = y + h - pillH - px(24);
+    const gap = px(10);
+    const labels = groups
+      .slice(0, 4)
+      .map((entry) => `${entry.group} · ${entry.sets}`);
+
+    // Measure total pill row width so we can center them cleanly
+    ctx.font = `500 ${px(17)}px ${FONT_MONO}`;
+    const widths = labels.map(
+      (label) => px(36) + trackedWidth(ctx, label.toUpperCase(), px(2.2))
+    );
+    const maxRowW = w - px(56);
+    const fitted: { label: string; width: number }[] = [];
+    let runningW = 0;
+    labels.forEach((label, index) => {
+      const nextW = (fitted.length ? gap : 0) + widths[index];
+      if (runningW + nextW <= maxRowW) {
+        fitted.push({ label, width: widths[index] });
+        runningW += nextW;
+      }
+    });
+
+    let cursor = x + (w - runningW) / 2;
+    fitted.forEach((item) => {
+      drawPill(ctx, cursor, pillY, pillH, item.label, palette, px, 'left');
+      cursor += item.width + gap;
     });
   }
 }
 
-/** Empty-state panel shown on rest days. */
-function drawRestPanel(
+function drawRestStage(
   ctx: CanvasRenderingContext2D,
-  { x, y, w, h, px, palette }: Omit<BodyPanelOptions, 'bodySvgs' | 'legend'>
+  {
+    x,
+    y,
+    w,
+    h,
+    px,
+    palette,
+  }: Pick<BodyStageOptions, 'x' | 'y' | 'w' | 'h' | 'px' | 'palette'>
 ) {
-  drawPanelChrome(ctx, { x, y, w, h, px, palette });
+  const radius = px(28);
+  roundRect(ctx, x, y, w, h, radius);
+  ctx.fillStyle = palette.surface;
+  ctx.fill();
+  ctx.strokeStyle = palette.surfaceBorder;
+  ctx.lineWidth = px(1.5);
+  ctx.stroke();
 
-  const centerY = y + h / 2;
   const cx = x + w / 2;
-  ctx.fillStyle = palette.accent;
-  ctx.font = `600 ${px(20)}px ${FONT_MONO}`;
-  drawTracked(ctx, 'RECOVERY DAY', cx, centerY - px(20), px(6), 'center');
+  const cy = y + h / 2;
+
+  ctx.fillStyle = palette.subtle;
+  ctx.font = `500 ${px(17)}px ${FONT_MONO}`;
+  drawTracked(ctx, 'RECOVERY', cx, cy - px(26), px(4), 'center');
 
   ctx.textAlign = 'center';
   ctx.fillStyle = palette.text;
   ctx.font = `700 ${px(44)}px ${FONT_DISPLAY}`;
-  ctx.fillText('Rest & recover', cx, centerY + px(42));
-  ctx.fillStyle = palette.subtext;
-  ctx.font = `500 ${px(24)}px ${FONT_SANS}`;
-  ctx.fillText('No session logged for this day yet.', cx, centerY + px(84));
+  ctx.fillText('Rest & recover', cx, cy + px(28));
+
+  ctx.fillStyle = palette.muted;
+  ctx.font = `500 ${px(22)}px ${FONT_SANS}`;
+  ctx.fillText('No session logged for this day yet.', cx, cy + px(68));
   ctx.textAlign = 'left';
+}
+
+/** Minimal top-exercises list shown only on tall Story cards. */
+function drawExerciseHighlights(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  exercises: ShareSummary['exercises'],
+  palette: SharePalette,
+  px: Px
+): number {
+  const visible = exercises.slice(0, 3);
+  if (!visible.length) return y;
+
+  const rowH = px(58);
+  const remaining = Math.max(0, exercises.length - visible.length);
+  const totalH = visible.length * rowH + (remaining > 0 ? px(38) : 0);
+
+  roundRect(ctx, x, y, w, totalH + px(20), px(22));
+  ctx.fillStyle = palette.surface;
+  ctx.fill();
+  ctx.strokeStyle = palette.surfaceBorder;
+  ctx.lineWidth = px(1.5);
+  ctx.stroke();
+
+  const padX = px(28);
+  visible.forEach((entry, index) => {
+    const rowY = y + px(10) + index * rowH;
+    if (index > 0) {
+      ctx.strokeStyle = palette.line;
+      ctx.lineWidth = px(1.5);
+      hLine(ctx, x + padX, x + w - padX, rowY);
+    }
+
+    const baseline = rowY + rowH / 2 + px(8);
+
+    ctx.fillStyle = palette.muted;
+    ctx.font = `500 ${px(20)}px ${FONT_MONO}`;
+    const detailW = ctx.measureText(entry.detail).width;
+    ctx.textAlign = 'right';
+    ctx.fillText(entry.detail, x + w - padX, baseline);
+    ctx.textAlign = 'left';
+
+    const maxNameW = w - padX * 2 - detailW - px(24);
+    ctx.fillStyle = palette.text;
+    ctx.font = `600 ${px(23)}px ${FONT_SANS}`;
+    ctx.fillText(fitText(ctx, entry.name, maxNameW), x + padX, baseline);
+  });
+
+  if (remaining > 0) {
+    ctx.fillStyle = palette.subtle;
+    ctx.font = `500 ${px(17)}px ${FONT_MONO}`;
+    drawTracked(
+      ctx,
+      `+${remaining} MORE EXERCISE${remaining > 1 ? 'S' : ''}`,
+      x + padX,
+      y + px(10) + visible.length * rowH + px(22),
+      px(2.4)
+    );
+  }
+
+  return y + totalH + px(20);
 }
 
 export async function renderShareCard({
@@ -1133,11 +820,11 @@ export async function renderShareCard({
   const { width: W, height: H } = format;
   const s = W / 1080;
   const px = (value: number) => value * s;
-  const padding = px(64);
+
+  const isStory = H >= 1600;
+  const isSquare = H <= 1150;
+  const padding = px(isSquare ? 56 : 68);
   const contentW = W - padding * 2;
-  // 4:5 and 1:1 artboards are vertically tight — densify the layout there.
-  const tight = H < 1500;
-  const scale = (value: number) => px(tight ? value * 0.82 : value);
 
   await ensureFonts();
 
@@ -1148,298 +835,207 @@ export async function renderShareCard({
   if (!ctx) throw new Error('Canvas is not supported in this browser.');
 
   ctx.textAlign = 'left';
-
   drawBackground(ctx, W, H, palette, px);
-  drawFrame(ctx, W, H, palette, px);
 
-  // ── Footer anchored to the bottom; the middle adapts around it
-  const footerLines = summary.note
-    ? wrapLines(ctx, `“${summary.note}”`, contentW).slice(0, 2)
-    : [];
-  const footerLinesH = footerLines.length
-    ? footerLines.length * px(40) + px(16)
-    : 0;
-  const footerH = footerLinesH + px(2) + px(52);
-  const footerTop = H - padding - footerH;
-  const bottomEdge = footerTop;
-
-  // ── Header: brand badge + date
-  let y = padding + px(2);
-  const badge = px(52);
-  drawLogoBadge(ctx, padding, y, badge, palette, px);
-  ctx.fillStyle = palette.text;
-  ctx.font = `700 ${px(28)}px ${FONT_DISPLAY}`;
-  drawTracked(
+  // ── 1. Header: Authentic My Gym Pal brand mark + date ─────────────────────
+  let y = padding;
+  const markSize = px(isSquare ? 46 : 52);
+  drawBrandMark(ctx, padding, y, markSize, palette, px);
+  drawBrandWordmark(
     ctx,
-    'MY GYM PAL',
-    padding + badge + px(18),
-    y + badge * 0.68,
-    px(2)
+    padding + markSize + px(16),
+    y + markSize * 0.68,
+    isSquare ? 28 : 31,
+    palette,
+    px
   );
 
-  ctx.fillStyle = palette.subtext;
-  ctx.font = `500 ${px(22)}px ${FONT_MONO}`;
+  ctx.fillStyle = palette.muted;
+  ctx.font = `500 ${px(isSquare ? 18 : 20)}px ${FONT_MONO}`;
   drawTracked(
     ctx,
     summary.shortDate.toUpperCase(),
     W - padding,
-    y + badge * 0.68,
-    px(2),
+    y + markSize * 0.66,
+    px(2.2),
     'right'
   );
 
-  y += badge + px(20);
+  y += markSize + px(isSquare ? 22 : 28);
+  ctx.strokeStyle = palette.line;
+  ctx.lineWidth = px(1.5);
+  hLine(ctx, padding, W - padding, y);
+  y += px(isSquare ? 28 : 38);
 
-  // Accent rule, fading into the background.
-  const rule = ctx.createLinearGradient(padding, 0, padding + contentW, 0);
-  rule.addColorStop(0, palette.accent);
-  rule.addColorStop(0.45, palette.accentAlt);
-  rule.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = rule;
-  ctx.fillRect(padding, y, contentW, px(4));
-  y += px(4) + px(32);
+  // ── 2. Focus Headline + subtle session/streak eyebrow ─────────────────────
+  const eyebrow = summary.hasWorkout
+    ? isCardioDay(summary.totals)
+      ? 'CARDIO SESSION'
+      : 'WORKOUT LOG'
+    : 'REST DAY';
 
-  // ── Status chips
-  const chipH = px(46);
-  let chipX = padding;
-  chipX +=
-    drawChip(
-      ctx,
-      chipX,
-      y,
-      chipH,
-      summary.hasWorkout ? 'Strength session' : 'Recovery day',
-      { px, palette, dot: palette.accent }
-    ) + px(10);
+  ctx.fillStyle = palette.muted;
+  ctx.font = `500 ${px(17)}px ${FONT_MONO}`;
+  drawTracked(ctx, eyebrow, padding, y + px(16), px(3.5));
+
   if (streak && streak > 0) {
-    chipX +=
-      drawChip(ctx, chipX, y, chipH, `${streak} day streak`, {
-        px,
-        palette,
-        dot: palette.accentAlt,
-      }) + px(10);
-  }
-  if (summary.totals.exercises > 1) {
-    drawChip(ctx, chipX, y, chipH, `${summary.totals.exercises} moves`, {
-      px,
+    drawPill(
+      ctx,
+      W - padding,
+      y - px(6),
+      px(36),
+      `${streak}D STREAK`,
       palette,
-    });
+      px,
+      'right'
+    );
   }
-  y += chipH + px(36);
 
-  // ── Headline
-  const headline = summary.hasWorkout ? summary.focusLabel : 'Rest day';
-  const headlineSize = tight ? 76 : 96;
+  y += px(isSquare ? 34 : 42);
+
+  const headline = summary.hasWorkout ? summary.focusLabel : 'Rest & recover';
+  const headlineSize = isSquare ? 56 : isStory ? 74 : 64;
   ctx.fillStyle = palette.text;
   ctx.font = `700 ${px(headlineSize)}px ${FONT_DISPLAY}`;
-  wrapLines(ctx, headline.toUpperCase(), contentW)
-    .slice(0, 2)
-    .forEach((line) => {
-      y += px(Math.round(headlineSize * 1.04));
-      ctx.fillText(line, padding, y);
-    });
-  y += px(8);
+  const headlineLines = wrapLines(ctx, headline, contentW).slice(0, 2);
+  headlineLines.forEach((line) => {
+    y += px(Math.round(headlineSize * 1.1));
+    ctx.fillText(line, padding, y);
+  });
 
-  // ── Hero metric + streak gauge
-  const hero = heroMetric(summary);
-  const ringR = scale(84);
-  const ringThickness = scale(15);
-  const ringX = W - padding - ringR;
-  const heroH = scale(226);
-  const heroTop = y;
-  const ringCy = heroTop + heroH / 2;
-  const { num, unit } = splitValue(hero.value);
-  const heroMaxW = ringX - ringR - padding - px(48);
-  let heroSize = tight ? 128 : 168;
-  const measureHero = () => {
-    ctx.font = `700 ${px(heroSize)}px ${FONT_DISPLAY}`;
-    const numW = ctx.measureText(num).width;
-    ctx.font = `600 ${px(Math.max(20, heroSize * 0.34))}px ${FONT_MONO}`;
-    const unitW = unit ? ctx.measureText(unit).width + px(12) : 0;
-    return { numW, unitW };
-  };
-  let heroMeasure = measureHero();
-  while (heroSize > 46 && heroMeasure.numW + heroMeasure.unitW > heroMaxW) {
-    heroSize -= 4;
-    heroMeasure = measureHero();
+  // Subtle summary subtitle line (only when workout exists)
+  if (summary.hasWorkout) {
+    const bits: string[] = [];
+    if (summary.totals.exercises > 0) {
+      bits.push(
+        `${summary.totals.exercises} ${
+          summary.totals.exercises === 1 ? 'exercise' : 'exercises'
+        }`
+      );
+    }
+    if (summary.totals.reps > 0) {
+      bits.push(`${summary.totals.reps.toLocaleString('en-US')} reps`);
+    }
+    if (summary.totals.distanceKm > 0) {
+      bits.push(formatDistance(summary.totals.distanceKm));
+    }
+    if (bits.length) {
+      y += px(34);
+      ctx.fillStyle = palette.muted;
+      ctx.font = `500 ${px(isSquare ? 20 : 22)}px ${FONT_SANS}`;
+      ctx.fillText(fitText(ctx, bits.join(' · '), contentW), padding, y);
+    }
   }
 
-  ctx.fillStyle = palette.accent;
-  ctx.font = `600 ${px(19)}px ${FONT_MONO}`;
-  drawTracked(ctx, hero.label.toUpperCase(), padding, heroTop + px(26), px(5));
+  y += px(isSquare ? 26 : 36);
 
-  const heroBaseline = heroTop + heroH * 0.6;
-  ctx.fillStyle = palette.text;
-  ctx.font = `700 ${px(heroSize)}px ${FONT_DISPLAY}`;
-  ctx.fillText(num, padding, heroBaseline);
-  if (unit) {
-    ctx.fillStyle = palette.subtext;
-    ctx.font = `600 ${px(Math.max(20, heroSize * 0.34))}px ${FONT_MONO}`;
-    ctx.fillText(unit, padding + heroMeasure.numW + px(12), heroBaseline);
-  }
+  // ── 3. Reserve bottom space (footer + metrics strip + optional Story list) ─
+  ctx.font = `500 ${px(22)}px ${FONT_SANS}`;
+  const noteLines = summary.note
+    ? wrapLines(ctx, `“${summary.note}”`, contentW).slice(0, 2)
+    : [];
+  const noteH = noteLines.length ? noteLines.length * px(32) + px(18) : 0;
+  const footerLineH = px(44);
+  const footerTop = H - padding - footerLineH - noteH;
 
-  const heroBits: string[] = [];
-  if (summary.totals.sets > 0) {
-    heroBits.push(`${summary.totals.sets} sets`);
-  }
-  if (summary.totals.topWeight > 0) {
-    heroBits.push(`top ${summary.totals.topWeight}kg`);
-  }
-  // Skip the duration when it is already drawn as the hero value.
-  const durationIsHero =
-    isCardioDay(summary.totals) && summary.totals.distanceKm === 0;
-  if (summary.totals.durationMinutes > 0 && !durationIsHero) {
-    heroBits.push(formatDuration(summary.totals.durationMinutes));
-  }
-  if (!heroBits.length && summary.totals.exercises > 0) {
-    heroBits.push(
-      `${summary.totals.exercises} ${
-        summary.totals.exercises === 1 ? 'exercise' : 'exercises'
-      }`
-    );
-  }
-  ctx.fillStyle = palette.subtext;
-  ctx.font = `500 ${px(23)}px ${FONT_MONO}`;
-  ctx.fillText(
-    fitText(ctx, heroBits.join('   ·   ') || 'No sets logged yet', heroMaxW),
-    padding,
-    heroTop + heroH - px(8)
+  const metrics = buildCleanMetrics(summary, streak);
+  const metricsH = px(isSquare ? 116 : 132);
+  const sectionGap = px(isSquare ? 20 : 26);
+
+  // Optional clean top-3 exercises list ONLY on tall Story cards
+  const showExerciseList = isStory && summary.exercises.length > 0;
+  const visibleExCount = Math.min(3, summary.exercises.length);
+  const exExtra = summary.exercises.length > 3 ? px(38) : 0;
+  const exerciseListH = showExerciseList
+    ? visibleExCount * px(58) + exExtra + px(20)
+    : 0;
+
+  const bottomStackH =
+    sectionGap +
+    metricsH +
+    (showExerciseList ? sectionGap + exerciseListH : 0) +
+    sectionGap;
+
+  const stageTop = y;
+  const stageH = Math.max(
+    px(isSquare ? 240 : 340),
+    footerTop - bottomStackH - stageTop
   );
 
-  drawRing(
-    ctx,
-    ringX,
-    ringCy,
-    ringR,
-    ringThickness,
-    streak && streak > 0 ? Math.min(1, streak / 30) : 0,
-    palette,
-    px,
-    streak && streak > 0 ? `${streak}` : '0',
-    'DAY STREAK'
-  );
-
-  y = heroTop + heroH + px(24);
-
-  // ── Adaptive optional blocks — dropped when the artboard is too short
-  const tiles = buildStatTiles(summary, streak);
-  const cardH = scale(116);
-  const splitH = px(158);
-  const minPanel = tight ? px(180) : px(260);
-  // Optional blocks only render when they still leave the map enough room.
-  const mapTarget = tight ? px(340) : px(430);
-  let room = bottomEdge - px(32) - y;
-
-  const showCards = tiles.length > 0 && room - cardH >= mapTarget;
-  if (showCards) room -= cardH + px(26);
-
-  const groups = summary.groups
+  // ── 4. Body Map Stage ─────────────────────────────────────────────────────
+  const displayGroups = summary.groups
     .filter((entry) => entry.group !== 'Other')
     .slice(0, 4);
-  const showSplit = groups.length > 1 && room - splitH >= mapTarget;
-
-  if (showCards) {
-    drawStatCards(
-      ctx,
-      padding,
-      y,
-      contentW,
-      cardH,
-      tiles.slice(0, 4),
-      palette,
-      px
-    );
-    y += cardH + px(26);
-  }
-
-  if (showSplit) {
-    y =
-      drawSplitSection(
-        ctx,
-        padding,
-        y,
-        contentW,
-        groups,
-        summary.totals.sets,
-        palette,
-        px
-      ) + px(18);
-  }
-
-  // ── Body map panel fills the remaining middle space
-  const panelTop = y + px(6);
-  const panelBottom = bottomEdge - px(30);
-  const panelH = Math.max(minPanel, panelBottom - panelTop);
-
-  const legend: LegendItem[] = summary.groups
-    .slice(0, 4)
-    .map((entry, index) => ({
-      label: entry.group.toUpperCase(),
-      value: entry.sets,
-      color: groupColor(index),
-    }));
 
   if (summary.hasWorkout) {
-    await drawBodyPanel(ctx, {
+    await drawBodyStage(ctx, {
       x: padding,
-      y: panelTop,
+      y: stageTop,
       w: contentW,
-      h: panelH,
+      h: stageH,
       px,
       palette,
       bodySvgs,
-      // The split bar already shows the legend, so skip the duplicate.
-      legend: showSplit ? [] : legend,
+      groups: displayGroups,
     });
   } else {
-    drawRestPanel(ctx, {
+    drawRestStage(ctx, {
       x: padding,
-      y: panelTop,
+      y: stageTop,
       w: contentW,
-      h: panelH,
+      h: stageH,
       px,
       palette,
     });
   }
 
-  // ── Footer: optional note, then brand line
+  // ── 5. Metrics Strip & optional Story exercise highlights ─────────────────
+  let cursorY = stageTop + stageH + sectionGap;
+  drawMetricsStrip(
+    ctx,
+    padding,
+    cursorY,
+    contentW,
+    metricsH,
+    metrics,
+    palette,
+    px
+  );
+  cursorY += metricsH + sectionGap;
+
+  if (showExerciseList) {
+    drawExerciseHighlights(
+      ctx,
+      padding,
+      cursorY,
+      contentW,
+      summary.exercises,
+      palette,
+      px
+    );
+  }
+
+  // ── 6. Minimal Footer ─────────────────────────────────────────────────────
   let footerY = footerTop;
-  footerLines.forEach((line) => {
-    footerY += px(40);
-    ctx.fillStyle = palette.subtext;
-    ctx.font = `italic 500 ${px(27)}px ${FONT_SANS}`;
-    ctx.fillText(line, padding, footerY);
-  });
+  if (noteLines.length) {
+    ctx.fillStyle = palette.muted;
+    ctx.font = `500 ${px(22)}px ${FONT_SANS}`;
+    noteLines.forEach((line) => {
+      footerY += px(32);
+      ctx.fillText(line, padding, footerY);
+    });
+    footerY += px(18);
+  }
 
-  const brandTop = footerTop + footerLinesH + px(2);
   ctx.strokeStyle = palette.line;
-  ctx.lineWidth = px(2);
-  hLine(ctx, padding, W - padding, brandTop);
+  ctx.lineWidth = px(1.5);
+  hLine(ctx, padding, W - padding, footerY);
 
-  const brandBadge = px(40);
-  drawLogoBadge(ctx, padding, brandTop + px(10), brandBadge, palette, px);
-
-  const brandBase = brandTop + px(10) + brandBadge * 0.68;
-  ctx.fillStyle = palette.text;
-  ctx.font = `700 ${px(24)}px ${FONT_DISPLAY}`;
-  drawTracked(
-    ctx,
-    'MY GYM PAL',
-    padding + brandBadge + px(14),
-    brandBase,
-    px(2)
-  );
-
-  ctx.fillStyle = palette.subtext;
-  ctx.font = `500 ${px(21)}px ${FONT_MONO}`;
-  drawTracked(
-    ctx,
-    summary.dayLabel.toUpperCase(),
-    W - padding,
-    brandBase,
-    px(2),
-    'right'
-  );
+  const footTextY = footerY + px(34);
+  ctx.fillStyle = palette.subtle;
+  ctx.font = `500 ${px(16)}px ${FONT_MONO}`;
+  drawTracked(ctx, 'PROGRESSIVE OVERLOAD, LOGGED', padding, footTextY, px(2.5));
+  drawTracked(ctx, 'MYGYMPAL', W - padding, footTextY, px(2.5), 'right');
 
   return {
     canvas,

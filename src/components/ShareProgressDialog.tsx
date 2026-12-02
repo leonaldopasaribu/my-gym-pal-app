@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import Model from 'react-body-highlighter';
+import { useTheme } from 'next-themes';
 import {
   Check,
   Copy,
@@ -9,7 +10,6 @@ import {
   Moon,
   Share2,
   Sun,
-  Zap,
 } from 'lucide-react';
 import {
   Dialog,
@@ -19,7 +19,6 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import type { Exercise, WorkoutEntry } from '@/lib/gym-types';
@@ -67,8 +66,9 @@ export function ShareProgressDialog({
   exercises,
   streak,
 }: ShareProgressDialogProps) {
+  const { resolvedTheme } = useTheme();
   const [formatId, setFormatId] = useState<ShareFormatId>('story');
-  const [themeId, setThemeId] = useState<ShareThemeId>('dark');
+  const [themeOverride, setThemeOverride] = useState<ShareThemeId | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [rendered, setRendered] = useState<RenderedShareCard | null>(null);
   const [isRendering, setIsRendering] = useState(false);
@@ -79,6 +79,9 @@ export function ShareProgressDialog({
   const frontRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLDivElement>(null);
   const renderTokenRef = useRef(0);
+
+  const themeId: ShareThemeId =
+    themeOverride ?? (resolvedTheme === 'light' ? 'light' : 'dark');
 
   const summary = useMemo(
     () => buildShareSummary({ date, workouts, exercises }),
@@ -129,7 +132,6 @@ export function ShareProgressDialog({
       });
   }, [open, summary, formatId, themeId, streak, date]);
 
-  // Reset transient UI state when the dialog is dismissed.
   const handleOpenChange = (next: boolean) => {
     if (!next) {
       setCaptionCopied(false);
@@ -148,9 +150,9 @@ export function ShareProgressDialog({
         caption
       );
       if (outcome === 'shared') {
-        toast.success('Shared! Pick Instagram to post your progress.');
+        toast.success('Shared! Pick your app to post your progress.');
       } else if (outcome === 'downloaded') {
-        toast.success('Image saved. Post it to Instagram from your gallery.');
+        toast.success('Image saved to your device.');
       }
     } catch (err) {
       toast.error(
@@ -203,82 +205,121 @@ export function ShareProgressDialog({
       </div>
 
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent className="flex max-h-[85dvh] w-[calc(100%-2rem)] flex-col gap-4 overflow-hidden rounded-lg p-4 sm:w-full sm:max-w-xl sm:p-6">
-          <DialogHeader className="pr-8">
-            <DialogTitle className="flex items-center gap-2">
-              <Share2 className="text-primary h-4 w-4" /> Share progress
+        <DialogContent className="surface border-border/60 shadow-card flex max-h-[88dvh] w-[calc(100%-2rem)] flex-col gap-4 overflow-hidden rounded-2xl p-4 sm:w-full sm:max-w-lg sm:p-6">
+          <DialogHeader className="pr-8 text-left">
+            <DialogTitle className="font-display text-lg font-bold tracking-tight sm:text-xl">
+              Share progress
             </DialogTitle>
-            <DialogDescription>
-              {summary.dayLabel} — muscle map of the day, ready for Instagram.
+            <DialogDescription className="text-muted-foreground text-xs sm:text-sm">
+              {summary.dayLabel}
             </DialogDescription>
           </DialogHeader>
 
-          {/* Scrollable middle — keeps the header and actions on screen on mobile */}
-          <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-1">
-            {/* Format + theme controls */}
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <ToggleGroup
-                type="single"
-                size="sm"
-                variant="outline"
-                value={formatId}
-                onValueChange={(value) => {
-                  if (value) setFormatId(value as ShareFormatId);
-                }}
-                className="min-w-0 justify-start overflow-x-auto"
+          {/* Scrollable middle — keeps header and actions accessible on short viewports */}
+          <div className="-mx-1 min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain px-1">
+            {/* Minimal pill controls matching app tabs */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                role="group"
+                aria-label="Card format"
+                className="bg-muted/70 border-border/50 inline-flex items-center rounded-full border p-1"
               >
-                {SHARE_FORMAT_IDS.map((id) => (
-                  <ToggleGroupItem key={id} value={id} className="gap-1.5">
-                    {SHARE_FORMATS[id].label}
-                    <span className="text-muted-foreground text-[10px]">
-                      {SHARE_FORMATS[id].hint}
-                    </span>
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
+                {SHARE_FORMAT_IDS.map((id) => {
+                  const active = formatId === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setFormatId(id)}
+                      aria-pressed={active}
+                      className={cn(
+                        'inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors',
+                        active
+                          ? 'bg-foreground text-background'
+                          : 'text-muted-foreground hover:text-foreground'
+                      )}
+                    >
+                      <span>{SHARE_FORMATS[id].label}</span>
+                      <span
+                        className={cn(
+                          'font-mono text-[10px]',
+                          active
+                            ? 'text-background/70'
+                            : 'text-muted-foreground/75'
+                        )}
+                      >
+                        {SHARE_FORMATS[id].hint}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
-              <ToggleGroup
-                type="single"
-                size="sm"
-                variant="outline"
-                value={themeId}
-                onValueChange={(value) => {
-                  if (value) setThemeId(value as ShareThemeId);
-                }}
-                className="justify-start"
+              <div
+                role="group"
+                aria-label="Card theme"
+                className="bg-muted/70 border-border/50 inline-flex items-center rounded-full border p-1"
               >
-                <ToggleGroupItem value="dark" className="gap-1.5">
-                  <Moon className="h-3.5 w-3.5" /> Dark
-                </ToggleGroupItem>
-                <ToggleGroupItem value="volt" className="gap-1.5">
-                  <Zap className="h-3.5 w-3.5" /> Volt
-                </ToggleGroupItem>
-                <ToggleGroupItem value="light" className="gap-1.5">
-                  <Sun className="h-3.5 w-3.5" /> Light
-                </ToggleGroupItem>
-              </ToggleGroup>
+                {(
+                  [
+                    { id: 'dark', label: 'Dark', icon: Moon },
+                    { id: 'light', label: 'Light', icon: Sun },
+                  ] as const
+                ).map(({ id, label, icon: Icon }) => {
+                  const active = themeId === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setThemeOverride(id)}
+                      aria-pressed={active}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors',
+                        active
+                          ? 'bg-foreground text-background'
+                          : 'text-muted-foreground hover:text-foreground'
+                      )}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            {/* Preview */}
-            <div className="bg-secondary/40 border-border/60 relative flex flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border p-3">
+            {/* Clean preview stage */}
+            <div className="border-border/60 bg-muted/40 relative flex flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border p-4">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-[0.05]"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(hsl(var(--foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)',
+                  backgroundSize: '24px 24px',
+                }}
+              />
+
               {previewUrl ? (
                 <img
                   src={previewUrl}
                   alt="Workout progress card preview"
-                  className="max-h-[46vh] w-auto max-w-full rounded-md object-contain shadow-lg"
+                  className="shadow-card ring-border/50 relative z-10 max-h-[44dvh] w-auto max-w-full rounded-xl object-contain ring-1"
                 />
               ) : (
-                <div className="text-muted-foreground flex h-48 flex-col items-center justify-center gap-2 font-mono text-xs">
-                  <Loader2 className="text-primary h-5 w-5 animate-spin" />
-                  Building image…
+                <div className="text-muted-foreground relative z-10 flex h-52 flex-col items-center justify-center gap-2 font-mono text-xs">
+                  <Loader2 className="text-foreground h-4 w-4 animate-spin" />
+                  Rendering card…
                 </div>
               )}
-              <span className="text-muted-foreground font-mono text-[10px] tracking-wider uppercase">
-                {format.label} · {format.width}×{format.height}
+
+              <span className="text-muted-foreground relative z-10 font-mono text-[10px] tracking-[0.16em] uppercase">
+                {format.width} × {format.height} PNG
               </span>
+
               {isRendering && previewUrl && (
-                <div className="bg-background/80 absolute top-2 right-2 rounded-full p-1.5 backdrop-blur">
-                  <Loader2 className="text-primary h-3.5 w-3.5 animate-spin" />
+                <div className="bg-background/85 border-border/60 absolute top-2.5 right-2.5 z-20 rounded-full border p-1.5 backdrop-blur-md">
+                  <Loader2 className="text-foreground h-3.5 w-3.5 animate-spin" />
                 </div>
               )}
             </div>
@@ -288,11 +329,11 @@ export function ShareProgressDialog({
             )}
           </div>
 
-          {/* Actions */}
-          <div className="space-y-2">
-            <div className="flex flex-wrap gap-2">
+          {/* Minimal action bar */}
+          <div className="space-y-2 pt-1">
+            <div className="flex items-center gap-2">
               <Button
-                className="flex-1 gap-1.5"
+                className="glow-primary h-10 flex-1 gap-1.5 rounded-xl font-semibold transition-transform active:scale-[0.98]"
                 onClick={handleShare}
                 disabled={!rendered || isRendering || isSharing}
               >
@@ -301,19 +342,20 @@ export function ShareProgressDialog({
                 ) : (
                   <Share2 className="h-4 w-4" />
                 )}
-                Share to Instagram
+                Share
               </Button>
               <Button
                 variant="outline"
-                className="gap-1.5"
+                className="border-border/70 h-10 gap-1.5 rounded-xl"
                 onClick={handleDownload}
                 disabled={!rendered || isRendering}
               >
-                <Download className="h-4 w-4" /> PNG
+                <Download className="h-4 w-4" />
+                <span>Save</span>
               </Button>
               <Button
                 variant="outline"
-                className="gap-1.5"
+                className="border-border/70 h-10 gap-1.5 rounded-xl"
                 onClick={handleCopyCaption}
               >
                 {captionCopied ? (
@@ -321,13 +363,11 @@ export function ShareProgressDialog({
                 ) : (
                   <Copy className="h-4 w-4" />
                 )}
-                Caption
+                <span>Caption</span>
               </Button>
             </div>
-            <p className="text-muted-foreground text-xs">
-              Opens your phone's share sheet — pick Instagram, then choose Story
-              or Feed. On desktop browsers that cannot share files, the PNG is
-              downloaded instead so you can post it manually.
+            <p className="text-muted-foreground text-center text-[11px]">
+              Ready for Instagram Story, Feed, or WhatsApp.
             </p>
           </div>
         </DialogContent>
