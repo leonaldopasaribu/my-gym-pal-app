@@ -1,27 +1,21 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Dumbbell,
-  Flame,
-  Mail,
-  Lock,
-  Eye,
-  EyeOff,
-  Loader2,
-  ShieldCheck,
-} from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
+import { AuthHeroSlider } from './components/AuthHeroSlider';
 
 export default function AuthPage() {
   const navigate = useNavigate();
   const { session, isLoading } = useAuth();
+  const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -69,9 +63,10 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden">
+    <div className="relative min-h-dvh overflow-x-clip">
       {/* Layered background — same language as the app header */}
       <div
+        aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-[0.06]"
         style={{
           backgroundImage:
@@ -81,68 +76,50 @@ export default function AuthPage() {
             'radial-gradient(ellipse at center, black 25%, transparent 70%)',
         }}
       />
-      <div className="bg-foreground/5 pointer-events-none absolute -top-24 left-[15%] h-72 w-[40%] rounded-full blur-3xl" />
-      <div className="bg-foreground/5 pointer-events-none absolute right-[10%] -bottom-24 h-72 w-[40%] rounded-full blur-3xl" />
+      <div
+        aria-hidden="true"
+        className="bg-foreground/5 pointer-events-none absolute -top-24 left-[15%] h-72 w-[40%] rounded-full blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="bg-foreground/5 pointer-events-none absolute right-[10%] -bottom-24 h-72 w-[40%] rounded-full blur-3xl"
+      />
 
-      <div className="relative grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-        {/* ── Brand panel — hidden on small screens ───────────────────────── */}
-        <div className="relative hidden overflow-hidden lg:flex lg:flex-col lg:items-center lg:justify-center lg:p-12">
-          <div className="absolute top-12 left-12 z-10 flex items-center gap-3">
-            <div className="group border-border from-foreground/10 to-foreground/2 shadow-card relative grid h-11 w-11 place-items-center rounded-2xl border bg-linear-to-br">
-              <Dumbbell className="text-foreground h-5 w-5 transition-transform group-hover:rotate-12" />
-              <span className="bg-foreground absolute -top-1 -right-1 grid h-3 w-3 place-items-center rounded-full">
-                <Flame className="text-background h-2 w-2" strokeWidth={3} />
-              </span>
-              <span className="animate-pulse-glow ring-foreground/10 absolute inset-0 rounded-2xl ring-1" />
-            </div>
-            <h1 className="font-display flex items-center gap-1.5 text-xl font-bold tracking-tight">
-              <span className="text-foreground">My</span>
-              <span className="text-gradient-primary">Gym</span>
-              <span className="text-foreground">Pal</span>
-            </h1>
-          </div>
-
-          <div className="relative z-10 max-w-md text-center">
-            <p className="text-muted-foreground mb-3 text-xs font-medium tracking-[0.2em] uppercase">
-              Progressive overload, logged
-            </p>
-            <h2 className="font-display text-4xl leading-[1.1] font-bold tracking-tight text-balance">
-              The gym doesn’t wait.
-              <br />
-              <span className="text-gradient-primary">
-                Neither should your log.
-              </span>
-            </h2>
-            <p className="text-muted-foreground mt-4 text-sm leading-relaxed">
-              Every set, every plate, every PR — tracked the moment you rack it.
-              No spreadsheets, no memory games, no losing the thread on leg day.
-            </p>
-          </div>
+      <main className="relative mx-auto flex min-h-dvh max-w-[1600px] flex-col lg:grid lg:grid-cols-[1.15fr_1fr] lg:items-stretch">
+        {/* ── Responsive Hero Slider: top banner on mobile/tablet, full-height panel on desktop ── */}
+        <div className="w-full sm:px-6 sm:pt-6 lg:flex lg:p-6">
+          <AuthHeroSlider className="shadow-card h-[42dvh] max-h-[360px] min-h-[292px] rounded-b-[28px] sm:mx-auto sm:h-[340px] sm:max-h-none sm:max-w-xl sm:rounded-3xl sm:ring-1 sm:ring-black/10 lg:h-full lg:min-h-[600px] lg:max-w-none lg:flex-1 lg:rounded-3xl dark:sm:ring-white/10" />
         </div>
 
-        {/* ── Auth form ─────────────────────────────────────────────────────── */}
-        <div className="grid place-items-center p-4">
+        {/* ── Auth Form Panel ── */}
+        <div className="relative z-20 mt-4 flex flex-1 flex-col items-center justify-start px-4 pb-8 sm:mt-6 sm:justify-center sm:px-6 lg:mt-0 lg:p-10">
           <div className="w-full max-w-md">
-            <div className="animate-fade-up mb-6 flex flex-col items-center text-center lg:hidden">
-              <div className="group border-border from-foreground/10 to-foreground/2 shadow-card relative mb-3 grid h-14 w-14 place-items-center rounded-2xl border bg-linear-to-br">
-                <Dumbbell className="text-foreground h-7 w-7" />
-                <span className="bg-foreground absolute -top-1 -right-1 grid h-3.5 w-3.5 place-items-center rounded-full">
-                  <Flame className="text-background h-2 w-2" strokeWidth={3} />
-                </span>
-                <span className="animate-pulse-glow ring-foreground/10 absolute inset-0 rounded-2xl ring-1" />
+            <Card className="surface border-border/60 shadow-card animate-fade-up rounded-2xl p-5 sm:p-6">
+              <div className="mb-5 flex items-start justify-between gap-3">
+                <div>
+                  <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+                    {activeTab === 'signin'
+                      ? 'Welcome back'
+                      : 'Create your account'}
+                  </h1>
+                  <p className="text-muted-foreground mt-0.5 text-xs sm:text-sm">
+                    {activeTab === 'signin'
+                      ? 'Sign in to pick up right where you left off.'
+                      : 'Start logging sets, plates, and PRs in seconds.'}
+                  </p>
+                </div>
+                <ThemeToggle
+                  variant="outline"
+                  className="border-border/60 h-9 w-9 shrink-0 rounded-full"
+                />
               </div>
-              <h1 className="font-display flex items-center gap-2 text-3xl font-bold tracking-tight">
-                <span>My</span>
-                <span className="text-gradient-primary">Gym</span>
-                <span>Pal</span>
-              </h1>
-              <p className="text-muted-foreground mt-1 text-sm">
-                The gym doesn’t wait — neither should your log.
-              </p>
-            </div>
 
-            <Card className="surface border-border/60 shadow-card animate-fade-up p-5 sm:p-6">
-              <Tabs defaultValue="signin">
+              <Tabs
+                value={activeTab}
+                onValueChange={(value) =>
+                  setActiveTab(value === 'signup' ? 'signup' : 'signin')
+                }
+              >
                 <TabsList className="bg-muted/60 relative mb-6 grid w-full grid-cols-2 rounded-full p-1">
                   <TabsTrigger
                     value="signin"
@@ -296,13 +273,13 @@ export default function AuthPage() {
               </Tabs>
             </Card>
 
-            <p className="text-muted-foreground mt-4 flex items-start justify-center gap-1.5 text-xs">
+            <p className="text-muted-foreground mt-4 flex items-center justify-center gap-1.5 text-xs">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
               Synced automatically — nothing to export, nothing to lose.
             </p>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

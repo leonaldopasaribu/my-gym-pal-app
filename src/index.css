@@ -298,3 +298,9 @@
 @utility surface {
   background: var(--gradient-surface);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .auth-carousel-track {
+    scroll-behavior: smooth;
+  }
+}
