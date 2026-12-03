@@ -15,9 +15,9 @@ export default function StatCard({
 }) {
   const colorClass =
     direction === 'up'
-      ? 'text-emerald-400'
+      ? 'text-emerald-600 dark:text-emerald-400'
       : direction === 'down'
-        ? 'text-red-400'
+        ? 'text-red-600 dark:text-red-400'
         : direction === 'new'
           ? 'text-primary'
           : '';

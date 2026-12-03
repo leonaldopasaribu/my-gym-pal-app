@@ -33,7 +33,7 @@ export default function RecentSessionCard({
         <Button
           size="sm"
           variant="ghost"
-          className="text-muted-foreground cursor-pointer gap-1 pr-0 text-xs hover:text-black"
+          className="text-muted-foreground hover:text-foreground cursor-pointer gap-1 pr-0 text-xs"
           onClick={() => navigate(ROUTE_URL.WORKOUTS)}
         >
           View all

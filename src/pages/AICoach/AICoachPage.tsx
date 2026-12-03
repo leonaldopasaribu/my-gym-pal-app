@@ -398,17 +398,20 @@ const TAG_CONFIG = {
   plateau: {
     label: 'Plateau Detected',
     icon: AlertTriangle,
-    className: 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20',
+    className:
+      'bg-amber-500/12 text-amber-700 border border-amber-500/30 dark:bg-yellow-500/10 dark:text-yellow-400 dark:border-yellow-500/20',
   },
   good: {
     label: 'Good Progress',
     icon: TrendingUp,
-    className: 'bg-green-500/10 text-green-400 border border-green-500/20',
+    className:
+      'bg-emerald-500/12 text-emerald-700 border border-emerald-500/30 dark:bg-green-500/10 dark:text-green-400 dark:border-green-500/20',
   },
   plan: {
     label: 'Action Plan',
     icon: Lightbulb,
-    className: 'bg-blue-500/10 text-blue-400 border border-blue-500/20',
+    className:
+      'bg-blue-500/12 text-blue-700 border border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-400 dark:border-blue-500/20',
   },
   info: {
     label: 'Insight',

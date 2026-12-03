@@ -284,7 +284,7 @@ export function PersonalRecordsPage() {
                     >
                       {idx === 0 && (
                         <div className="absolute top-3 right-3">
-                          <Badge className="bg-accent text-accent-foreground gap-1 text-[10px] tracking-widest uppercase">
+                          <Badge className="bg-primary text-primary-foreground gap-1 text-[10px] tracking-widest uppercase">
                             <Trophy className="h-3 w-3" /> Top PR
                           </Badge>
                         </div>
@@ -337,7 +337,7 @@ export function PersonalRecordsPage() {
                     >
                       {idx === 0 && cardioPRs.length > 1 && (
                         <div className="absolute top-3 right-3">
-                          <Badge className="bg-accent text-accent-foreground gap-1 text-[10px] tracking-widest uppercase">
+                          <Badge className="bg-primary text-primary-foreground gap-1 text-[10px] tracking-widest uppercase">
                             <Timer className="h-3 w-3" /> Top Cardio
                           </Badge>
                         </div>

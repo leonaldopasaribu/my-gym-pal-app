@@ -310,7 +310,7 @@ export function WorkoutLoggerPage() {
 
             {/* Date picker */}
             <div className="space-y-2">
-              <Label className="text-sm text-white">Date</Label>
+              <Label className="text-sm">Date</Label>
               <DatePicker
                 value={date}
                 onChange={setDate}
@@ -328,7 +328,7 @@ export function WorkoutLoggerPage() {
                   size="sm"
                   variant="ghost"
                   onClick={addSet}
-                  className="text-primary active:bg-primary/20 h-8 cursor-pointer gap-1 transition-all duration-150 hover:text-black active:scale-95"
+                  className="text-primary active:bg-primary/20 hover:text-foreground h-8 cursor-pointer gap-1 transition-all duration-150 active:scale-95"
                 >
                   <Plus className="h-4 w-4" />
                   {isCardio ? 'Add Interval' : 'Add Set'}
