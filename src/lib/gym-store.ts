@@ -300,15 +300,23 @@ export function useWorkouts(options: UseWorkoutsOptions = {}) {
 
   const addWorkout = async (w: Omit<WorkoutEntry, 'id' | 'createdAt'>) => {
     if (!user) return;
-    await supabase.from('workouts').insert({
+    const { error } = await supabase.from('workouts').insert({
       user_id: user.id,
       exercise_id: w.exerciseId,
       date: w.date,
       sets: w.sets as unknown as Json,
       note: w.note ?? null,
     });
+    if (error) throw error;
     await refresh();
   };
+  const getExerciseMaxWeight = useCallback(
+    async (exerciseId: string): Promise<number | null> => {
+      if (!user) return null;
+      return fetchExerciseMaxWeight(user.id, exerciseId);
+    },
+    [user]
+  );
   const removeWorkout = async (id: string) => {
     await supabase.from('workouts').delete().eq('id', id);
     await refresh();
@@ -322,13 +330,18 @@ export function useWorkouts(options: UseWorkoutsOptions = {}) {
     if (patch.date !== undefined) dbPatch.date = patch.date;
     if (patch.sets !== undefined) dbPatch.sets = patch.sets as unknown as Json;
     if (patch.note !== undefined) dbPatch.note = patch.note ?? null;
-    await supabase.from('workouts').update(dbPatch).eq('id', id);
+    const { error } = await supabase
+      .from('workouts')
+      .update(dbPatch)
+      .eq('id', id);
+    if (error) throw error;
     await refresh();
   };
 
   return {
     workouts: items,
     addWorkout,
+    getExerciseMaxWeight,
     removeWorkout,
     updateWorkout,
     isLoading,
@@ -470,7 +483,76 @@ export function useLastSession(exerciseId: string | null) {
   return { lastSession, isLoading };
 }
 
+async function fetchExerciseMaxWeight(
+  userId: string,
+  exerciseId: string
+): Promise<number | null> {
+  const { data, error } = await supabase
+    .from('workouts')
+    .select('sets')
+    .eq('user_id', userId)
+    .eq('exercise_id', exerciseId);
+
+  if (error || !data) return null;
+
+  let maxWeight = 0;
+  for (const row of data as unknown as { sets: WorkoutSet[] | null }[]) {
+    if (!Array.isArray(row.sets)) continue;
+    const top = setsTopWeight(row.sets);
+    if (top > maxWeight) maxWeight = top;
+  }
+  return maxWeight;
+}
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+export interface NewWeightRecord {
+  exerciseName: string;
+  muscleGroup?: MuscleGroup;
+  previousWeight: number;
+  newWeight: number;
+  improvement: number;
+  bestReps: number;
+}
+
+export function setsTopWeight(sets: WorkoutSet[]): number {
+  return sets.reduce(
+    (max, s) => (Number.isFinite(s.weight) && s.weight > max ? s.weight : max),
+    0
+  );
+}
+
+export function detectNewWeightRecord({
+  exerciseName,
+  muscleGroup,
+  previousMaxWeight,
+  sets,
+}: {
+  exerciseName: string;
+  muscleGroup?: MuscleGroup;
+  previousMaxWeight: number;
+  sets: WorkoutSet[];
+}): NewWeightRecord | null {
+  if (previousMaxWeight <= 0) return null;
+
+  const newWeight = setsTopWeight(sets);
+  if (newWeight <= previousMaxWeight) return null;
+
+  const bestReps = sets.reduce(
+    (max, s) => (s.weight === newWeight && s.reps > max ? s.reps : max),
+    0
+  );
+  const improvement = Math.round((newWeight - previousMaxWeight) * 100) / 100;
+
+  return {
+    exerciseName,
+    muscleGroup,
+    previousWeight: previousMaxWeight,
+    newWeight,
+    improvement,
+    bestReps,
+  };
+}
 
 export function bestSet(entries: WorkoutEntry[]) {
   let best = { weight: 0, reps: 0 };

@@ -20,8 +20,10 @@ import {
   useExercises,
   useWorkouts,
   useLastSession,
+  detectNewWeightRecord,
   entryTopWeight,
   entryVolume,
+  type NewWeightRecord,
 } from '@/lib/gym-store';
 import type { WorkoutEntry, WorkoutSet } from '@/lib/gym-types';
 import { toast } from 'sonner';
@@ -32,6 +34,7 @@ import { WorkoutUtil } from '../../lib/workout-util';
 import { DatePicker } from '@/components/Datepicker';
 import { LastSessionCard } from './components/LastSessionCard';
 import { ExercisePicker } from './components/ExercisePicker';
+import { NewRecordModal } from './components/NewRecordModal';
 import RecentSessionCard from './components/RecentSessionCard';
 
 // ─── Main WorkoutLogger ───────────────────────────────────────────────────────
@@ -45,6 +48,7 @@ export function WorkoutLoggerPage() {
   const {
     workouts,
     addWorkout,
+    getExerciseMaxWeight,
     removeWorkout,
     updateWorkout,
     isLoading: isLoadingWorkouts,
@@ -55,6 +59,7 @@ export function WorkoutLoggerPage() {
   const [sets, setSets] = useState<WorkoutSet[]>([Utils.defaultStrengthSet()]);
   const [editingWorkoutId, setEditingWorkoutId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<WorkoutEntry | null>(null);
+  const [newRecord, setNewRecord] = useState<NewWeightRecord | null>(null);
   const [isSavingWorkout, setIsSavingWorkout] = useState(false);
   const [isDeletingWorkout, setIsDeletingWorkout] = useState(false);
 
@@ -177,6 +182,10 @@ export function WorkoutLoggerPage() {
 
     setIsSavingWorkout(true);
     try {
+      const previousMaxWeight = !isCardio
+        ? await getExerciseMaxWeight(exerciseId)
+        : null;
+
       if (editingWorkoutId) {
         await updateWorkout(editingWorkoutId, {
           exerciseId,
@@ -189,9 +198,25 @@ export function WorkoutLoggerPage() {
         await addWorkout({ exerciseId, date, sets, note: undefined });
         toast.success('Workout saved 💪');
       }
+
+      const record =
+        !isCardio && previousMaxWeight !== null
+          ? detectNewWeightRecord({
+              exerciseName: selectedEx?.name ?? 'Exercise',
+              muscleGroup: selectedEx?.muscleGroup,
+              previousMaxWeight,
+              sets,
+            })
+          : null;
+      if (record) {
+        setNewRecord(record);
+      }
+
       resetForm();
       // Scroll back to the very top after a successful save/update
       requestAnimationFrame(scrollToTop);
+    } catch {
+      toast.error('Failed to save workout');
     } finally {
       setIsSavingWorkout(false);
     }
@@ -457,6 +482,9 @@ export function WorkoutLoggerPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* ── New Personal Record celebration modal ── */}
+      <NewRecordModal record={newRecord} onClose={() => setNewRecord(null)} />
     </div>
   );
 }
