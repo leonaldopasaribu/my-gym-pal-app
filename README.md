@@ -16,19 +16,17 @@ A modern, responsive gym tracking and progressive overload PWA built with React,
 
 ## 📸 Screenshots
 
-<div align="center">
-  <img width="453" height="853" alt="Screenshot 2026-12-03 at 08 03 03" src="https://github.com/user-attachments/assets/edd518d4-4230-48a8-9029-f1780e97a0d8" />
-  <img width="448" height="830" alt="image" src="https://github.com/user-attachments/assets/ab22de2c-8441-4c04-8058-a9688b83e081" />
+| Auth | Dashboard | Log Workout |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/auth.png" alt="Auth Page" width="260" /> | <img src="docs/screenshots/dashboard.png" alt="Dashboard Page" width="260" /> | <img src="docs/screenshots/workout-logger.png" alt="Workout Logger Page" width="260" /> |
 
-  <img src="https://github.com/user-attachments/assets/dd60a56a-6b83-4eaf-836b-a02081f42b66" alt="MyGymPal Screenshot 2" width="30%" />
-  <img src="https://github.com/user-attachments/assets/e7697b72-e378-44e7-9734-b6b95282e793" alt="MyGymPal Screenshot 3" width="30%" />
-</div>
+| Select Exercise | All Workouts | Exercise Library |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/select-exercise.png" alt="Select Exercise Drawer" width="260" /> | <img src="docs/screenshots/workouts.png" alt="All Workouts Page" width="260" /> | <img src="docs/screenshots/exercise-manager.png" alt="Exercise Library Page" width="260" /> |
 
-<div align="center">
-  <img src="https://github.com/user-attachments/assets/cecc87f2-e8b8-4f39-9024-842a41550350" alt="MyGymPal Screenshot 4" width="30%" />
-  <img src="https://github.com/user-attachments/assets/34b42522-9b42-4398-a87c-84c0c1035046" alt="MyGymPal Screenshot 5" width="30%" />
-  <img src="https://github.com/user-attachments/assets/89134a42-1b5c-47b1-b0f6-043d3898c21f" alt="MyGymPal Screenshot 6" width="30%" />
-</div>
+| Progress View | Personal Records | AI Coach |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/progress-view.png" alt="Progress View Page" width="260" /> | <img src="docs/screenshots/personal-records.png" alt="Personal Records Page" width="260" /> | <img src="docs/screenshots/ai-coach.png" alt="AI Coach Page" width="260" /> |
 
 ## 🛠️ Tech Stack
 
@@ -88,7 +86,7 @@ A modern, responsive gym tracking and progressive overload PWA built with React,
 
 5. **Open your browser**
 
-   Navigate to [http://localhost:5173](http://localhost:5173) to see the application.
+   Navigate to [http://localhost:8080](http://localhost:8080) to see the application.
 
 ## 🧪 Testing
 
