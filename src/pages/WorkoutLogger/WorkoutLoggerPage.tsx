@@ -628,14 +628,15 @@ function Stepper({
   min?: number;
   decimal?: boolean;
 }) {
-  const dec = () => onChange(Math.max(min, +(value - step).toFixed(2)));
-  const inc = () => onChange(+(value + step).toFixed(2));
-
-  const [text, setText] = useState<string>(String(value));
-  useEffect(() => {
-    if (Number(text) !== value) setText(String(value));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+  const [draft, setDraft] = useState<string | null>(null);
+  const dec = () => {
+    setDraft(null);
+    onChange(Math.max(min, +(value - step).toFixed(2)));
+  };
+  const inc = () => {
+    setDraft(null);
+    onChange(+(value + step).toFixed(2));
+  };
 
   return (
     <div className="min-w-0 space-y-1">
@@ -658,11 +659,11 @@ function Stepper({
           inputMode={decimal ? 'decimal' : 'numeric'}
           min={min}
           step={step}
-          value={text}
+          value={draft ?? String(value)}
           onFocus={(e) => e.target.select()}
           onChange={(e) => {
             const raw = e.target.value;
-            setText(raw);
+            setDraft(raw);
             if (raw === '' || raw === '-') {
               onChange(min);
               return;
@@ -670,7 +671,7 @@ function Stepper({
             const n = Number(raw);
             if (!Number.isNaN(n)) onChange(n);
           }}
-          onBlur={() => setText(String(value))}
+          onBlur={() => setDraft(null)}
           className={cn(
             'h-11 px-1 text-center font-mono text-sm font-semibold',
             'w-full min-w-0',
@@ -711,15 +712,16 @@ function RowStepper({
   min?: number;
   decimal?: boolean;
 }) {
-  const [text, setText] = useState(String(value));
+  const [draft, setDraft] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (Number(text) !== value) setText(String(value));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
-
-  const dec = () => onChange(Math.max(min, +(value - step).toFixed(2)));
-  const inc = () => onChange(+(value + step).toFixed(2));
+  const dec = () => {
+    setDraft(null);
+    onChange(Math.max(min, +(value - step).toFixed(2)));
+  };
+  const inc = () => {
+    setDraft(null);
+    onChange(+(value + step).toFixed(2));
+  };
 
   return (
     <div className="flex items-center justify-between gap-4 py-2.5">
@@ -742,11 +744,11 @@ function RowStepper({
           inputMode={decimal ? 'decimal' : 'numeric'}
           min={min}
           step={step}
-          value={text}
+          value={draft ?? String(value)}
           onFocus={(e) => e.target.select()}
           onChange={(e) => {
             const raw = e.target.value;
-            setText(raw);
+            setDraft(raw);
             if (raw === '' || raw === '-') {
               onChange(min);
               return;
@@ -754,7 +756,7 @@ function RowStepper({
             const n = Number(raw);
             if (!Number.isNaN(n)) onChange(n);
           }}
-          onBlur={() => setText(String(value))}
+          onBlur={() => setDraft(null)}
           className={cn(
             'border-border/60 h-11 w-20 rounded-none border-0 border-r text-center font-mono text-sm font-semibold focus-visible:ring-0 focus-visible:ring-offset-0',
             '[appearance:textfield]',
