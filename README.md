@@ -170,6 +170,14 @@ Contributions are welcome! Feel free to:
 4. Push to the branch (`git push origin feature/AmazingFeature`)
 5. Open a Pull Request
 
+## 📄 License
+
+This project is licensed under the [MIT License](./LICENSE) — Copyright (c) 2026 Leonaldo Jose Nathanael Pasaribu.
+
+### Third-Party Assets
+
+- Rank badge illustrations in `public/images/ranks/` are from [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (Copyright (c) Microsoft Corporation), licensed under the MIT License.
+
 ## 👨‍💻 Author
 
 **Leonaldo Pasaribu**
