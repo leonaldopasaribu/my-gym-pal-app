@@ -18,6 +18,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer';
+import { BrandLogo } from '@/components/BrandLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { supabase } from '@/integrations/supabase/client';
@@ -209,9 +210,14 @@ export default function AuthPage() {
       {/* Bottom Nike Run Club-style brand copy + dual pill CTA buttons */}
       <main className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-6 pb-10 sm:px-8 sm:pb-12 lg:px-14 lg:pb-14">
         <div className="pointer-events-auto max-w-md lg:max-w-lg">
-          <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
-            My Gym Pal
-          </h1>
+          <div className="flex items-center gap-3">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-zinc-950 shadow-lg sm:h-11 sm:w-11">
+              <BrandLogo className="h-7 w-7 sm:h-8 sm:w-8" />
+            </div>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
+              My Gym Pal
+            </h1>
+          </div>
           <p
             key={currentSlide.id}
             className="animate-fade-up mt-1.5 text-xl leading-snug font-normal text-white/65 sm:text-2xl lg:text-[28px] lg:leading-[1.25]"

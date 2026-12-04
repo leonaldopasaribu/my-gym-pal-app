@@ -28,7 +28,12 @@ export default defineConfig(({ mode }) => ({
         enabled: false,
         type: 'module',
       },
-      includeAssets: ['apple-touch-icon.png', 'favicon.ico', 'robots.txt'],
+      includeAssets: [
+        'apple-touch-icon.png',
+        'favicon.ico',
+        'favicon.svg',
+        'robots.txt',
+      ],
       manifest: {
         name: 'My Gym Pal',
         short_name: 'My Gym Pal',
@@ -41,10 +46,10 @@ export default defineConfig(({ mode }) => ({
         start_url: '/',
         scope: '/',
         icons: [
-          { src: '/pwa-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/pwa-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/pwa-192.png?v=2', sizes: '192x192', type: 'image/png' },
+          { src: '/pwa-512.png?v=2', sizes: '512x512', type: 'image/png' },
           {
-            src: '/pwa-maskable-512.png',
+            src: '/pwa-maskable-512.png?v=2',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',

@@ -1,3 +1,4 @@
+import { BRAND_MONOGRAM_PATH } from '@/components/BrandLogo';
 import { BODY_BASE_COLOR, BODY_HIGHLIGHT_COLOR } from './muscle-map';
 import {
   SHARE_FORMATS,
@@ -381,7 +382,7 @@ function drawBackground(
   ctx.fillRect(0, 0, W, H);
 }
 
-/** Authentic minimalist monochrome dumbbell badge matching AppHeader. */
+/** Minimalist monochrome MP monogram badge matching AppHeader. */
 function drawBrandMark(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -390,46 +391,20 @@ function drawBrandMark(
   palette: SharePalette,
   px: Px
 ) {
-  roundRect(ctx, x, y, size, size, size * 0.3);
+  roundRect(ctx, x, y, size, size, size * 0.24);
   ctx.fillStyle = palette.badgeBg;
   ctx.fill();
   ctx.strokeStyle = palette.badgeBorder;
   ctx.lineWidth = px(2);
   ctx.stroke();
 
-  // Crisp centered dumbbell glyph
-  const cx = x + size / 2;
-  const cy = y + size / 2;
+  const inset = size * 0.14;
+  const scale = (size - inset * 2) / 100;
   ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(-Math.PI / 4);
+  ctx.translate(x + inset, y + inset);
+  ctx.scale(scale, scale);
   ctx.fillStyle = palette.badgeFg;
-  ctx.strokeStyle = palette.badgeFg;
-  ctx.lineCap = 'round';
-
-  // Center bar
-  ctx.lineWidth = Math.max(2, size * 0.085);
-  ctx.beginPath();
-  ctx.moveTo(-size * 0.24, 0);
-  ctx.lineTo(size * 0.24, 0);
-  ctx.stroke();
-
-  // Inner plates
-  const innerW = size * 0.085;
-  const innerH = size * 0.34;
-  roundRect(ctx, -size * 0.23, -innerH / 2, innerW, innerH, innerW / 2);
-  ctx.fill();
-  roundRect(ctx, size * 0.23 - innerW, -innerH / 2, innerW, innerH, innerW / 2);
-  ctx.fill();
-
-  // Outer plates
-  const outerW = size * 0.075;
-  const outerH = size * 0.22;
-  roundRect(ctx, -size * 0.32, -outerH / 2, outerW, outerH, outerW / 2);
-  ctx.fill();
-  roundRect(ctx, size * 0.32 - outerW, -outerH / 2, outerW, outerH, outerW / 2);
-  ctx.fill();
-
+  ctx.fill(new Path2D(BRAND_MONOGRAM_PATH));
   ctx.restore();
 }
 
