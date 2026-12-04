@@ -70,7 +70,7 @@ export default function AuthPage() {
       }
       return;
     }
-    toast.success('Account created — let’s get to work 💪');
+    toast.success('Account created — let’s get to work.');
   };
 
   const handleSignIn = async (e: React.FormEvent) => {
@@ -85,7 +85,7 @@ export default function AuthPage() {
       toast.error('Sign in failed', { description: error.message });
       return;
     }
-    toast.success('Welcome back 🔥');
+    toast.success('Welcome back');
   };
 
   const currentSlide = AUTH_SLIDES[activeSlide] ?? AUTH_SLIDES[0];

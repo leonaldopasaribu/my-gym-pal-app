@@ -15,7 +15,7 @@ export function AppHeader({ isShowButtonBack, handleBack }: AppHeaderProps) {
 
   const handleLogout = async () => {
     await signOut();
-    toast.success('See you later 👋');
+    toast.success('See you later');
   };
 
   const userInitial = user?.email?.[0]?.toUpperCase() ?? '?';

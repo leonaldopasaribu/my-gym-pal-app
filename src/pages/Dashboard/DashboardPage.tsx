@@ -96,7 +96,7 @@ export function DashboardPage() {
       setRestNote(restNote.trim() || '');
       setRestOpen(false);
 
-      toast.success('Rest day logged. Recovery is part of progress 💪');
+      toast.success('Rest day logged. Recovery is part of progress.');
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : 'Failed to save rest day.'

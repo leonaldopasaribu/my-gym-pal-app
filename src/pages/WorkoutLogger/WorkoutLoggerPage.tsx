@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, X, Minus } from 'lucide-react';
+import { Minus, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -193,10 +193,10 @@ export function WorkoutLoggerPage() {
           sets,
           note: undefined,
         });
-        toast.success('Workout updated ✅');
+        toast.success('Workout updated');
       } else {
         await addWorkout({ exerciseId, date, sets, note: undefined });
-        toast.success('Workout saved 💪');
+        toast.success('Workout saved');
       }
 
       const record =
