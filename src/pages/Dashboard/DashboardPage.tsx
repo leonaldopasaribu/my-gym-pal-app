@@ -174,7 +174,7 @@ export function DashboardPage() {
                 onClick={() => {
                   void handleRemoveRest(today).catch(() => {});
                 }}
-                className="h-8 gap-1 text-xs"
+                className="gap-1"
               >
                 <X className="h-3.5 w-3.5" /> Undo
               </Button>
@@ -193,7 +193,6 @@ export function DashboardPage() {
                 workouts={workouts}
                 exercises={exercises}
                 streak={streak}
-                className="h-8 gap-1.5 text-xs"
               />
             </>
           )}
@@ -202,7 +201,6 @@ export function DashboardPage() {
               size="sm"
               variant="outline"
               onClick={() => setRestOpen(true)}
-              className="h-8 gap-1.5 text-xs"
             >
               <Moon className="h-3.5 w-3.5" />
               {todayIsRest ? 'Rest days' : 'Log rest day'}

@@ -76,10 +76,7 @@ export function ExerciseManagerPage() {
             Build your own custom list of movements.
           </p>
         </div>
-        <Button
-          className="w-full gap-2 font-semibold sm:w-auto"
-          onClick={handleNew}
-        >
+        <Button className="w-full sm:w-auto" onClick={handleNew}>
           <Plus className="h-4 w-4" /> New Exercise
         </Button>
       </div>
@@ -216,9 +213,9 @@ export function ExerciseManagerPage() {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
+              variant="destructive"
               onClick={confirmDelete}
               disabled={hasSessions || isDeletingExercise}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isDeletingExercise ? (
                 <Loading

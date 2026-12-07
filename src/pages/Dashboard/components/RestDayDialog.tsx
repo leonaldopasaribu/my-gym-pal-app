@@ -305,7 +305,7 @@ function RestDayDialogBody({
         ) : (
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             onClick={onClose}
             disabled={isBusy}
           >

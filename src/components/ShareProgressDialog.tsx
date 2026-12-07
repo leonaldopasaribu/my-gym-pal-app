@@ -333,7 +333,7 @@ export function ShareProgressDialog({
           <div className="space-y-2 pt-1">
             <div className="flex items-center gap-2">
               <Button
-                className="glow-primary h-10 flex-1 gap-1.5 rounded-xl font-semibold transition-transform active:scale-[0.98]"
+                className="glow-primary flex-1 gap-1.5"
                 onClick={handleShare}
                 disabled={!rendered || isRendering || isSharing}
               >
@@ -346,7 +346,7 @@ export function ShareProgressDialog({
               </Button>
               <Button
                 variant="outline"
-                className="border-border/70 h-10 gap-1.5 rounded-xl"
+                className="gap-1.5"
                 onClick={handleDownload}
                 disabled={!rendered || isRendering}
               >
@@ -355,7 +355,7 @@ export function ShareProgressDialog({
               </Button>
               <Button
                 variant="outline"
-                className="border-border/70 h-10 gap-1.5 rounded-xl"
+                className="gap-1.5"
                 onClick={handleCopyCaption}
               >
                 {captionCopied ? (

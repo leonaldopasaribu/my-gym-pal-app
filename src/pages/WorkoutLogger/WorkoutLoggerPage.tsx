@@ -379,7 +379,7 @@ export function WorkoutLoggerPage() {
             <Button
               onClick={save}
               size="lg"
-              className="glow-primary w-full text-base font-semibold"
+              className="glow-primary w-full"
               disabled={isSavingWorkout}
             >
               {isSavingWorkout ? (
@@ -400,7 +400,7 @@ export function WorkoutLoggerPage() {
                 onClick={cancelEdit}
                 size="lg"
                 variant="outline"
-                className="w-full text-base font-semibold"
+                className="w-full"
                 disabled={isSavingWorkout}
               >
                 Cancel
@@ -465,9 +465,9 @@ export function WorkoutLoggerPage() {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
+              variant="destructive"
               onClick={confirmDelete}
               disabled={isDeletingWorkout}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {isDeletingWorkout ? (
                 <Loading
@@ -649,7 +649,7 @@ function Stepper({
           size="icon"
           variant="outline"
           onClick={dec}
-          className="border-border/60 hover:border-primary/50 hover:bg-primary/15 hover:text-primary h-11 w-11 shrink-0"
+          className="border-border/60 hover:border-primary/50 hover:bg-primary/15 hover:text-primary h-11 w-11 shrink-0 rounded-xl"
           aria-label={`Decrease ${label}`}
         >
           <Minus className="h-4 w-4" />
@@ -685,7 +685,7 @@ function Stepper({
           size="icon"
           variant="outline"
           onClick={inc}
-          className="border-border/60 hover:border-primary/50 hover:bg-primary/15 hover:text-primary h-11 w-11 shrink-0"
+          className="border-border/60 hover:border-primary/50 hover:bg-primary/15 hover:text-primary h-11 w-11 shrink-0 rounded-xl"
           aria-label={`Increase ${label}`}
         >
           <Plus className="h-4 w-4" />
