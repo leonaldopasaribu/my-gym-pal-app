@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { useAuth } from '@/hooks/use-auth';
+import { Utils } from '@/lib/utils';
 import type {
   Exercise,
   MuscleGroup,
@@ -414,14 +415,15 @@ export function useRestDays() {
     };
   }, [user]);
 
-  const addRestDay = async (date: Date, note?: string) => {
+  const addRestDay = async (date: Date | string, note?: string) => {
     if (!user) return;
+    const isoDate = typeof date === 'string' ? date : Utils.dateToISO(date);
     await supabase
       .from('rest_days')
       .upsert(
         {
           user_id: user.id,
-          date: date.toISOString().slice(0, 10),
+          date: isoDate,
           note: note ?? null,
         },
         { onConflict: 'user_id,date' }
@@ -436,7 +438,8 @@ export function useRestDays() {
       .from('rest_days')
       .delete()
       .eq('user_id', user.id)
-      .eq('date', date);
+      .eq('date', date)
+      .throwOnError();
     await refresh();
   };
 
