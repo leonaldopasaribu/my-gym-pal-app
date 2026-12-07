@@ -15,7 +15,6 @@ import { AuthProvider, useAuth } from '@/hooks/use-auth.tsx';
 import { Loading } from './components/ui/loading.tsx';
 import { ROUTE_URL } from './constants/route-url.ts';
 import { Analytics } from '@vercel/analytics/react';
-import { dismissAppSplash } from '@/lib/splash';
 
 const Index = lazy(() => import('./pages/Index.tsx'));
 const AuthPage = lazy(() => import('./pages/Auth/AuthPage.tsx'));
@@ -68,23 +67,10 @@ function ScrollToTop() {
   return null;
 }
 
-function SplashReady({ ready }: { ready: boolean }) {
-  useEffect(() => {
-    if (ready) dismissAppSplash();
-  }, [ready]);
-
-  return null;
-}
-
-function AuthSplashReady() {
-  const { isLoading } = useAuth();
-  return <SplashReady ready={!isLoading} />;
-}
-
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { session, isLoading } = useAuth();
   if (isLoading) {
-    return null;
+    return <Loading fullPage size="md" />;
   }
   if (!session) return <Navigate to={ROUTE_URL.AUTH} replace />;
   return <>{children}</>;
@@ -97,7 +83,6 @@ function AppRoutes() {
         <Routes>
           <Route path="*" element={<ServerErrorPage />} />
         </Routes>
-        <SplashReady ready={true} />
       </Suspense>
     );
   }
@@ -146,7 +131,6 @@ function AppRoutes() {
           />
           <Route path="*" element={<NotFound />} />
         </Routes>
-        <AuthSplashReady />
       </Suspense>
     </AuthProvider>
   );

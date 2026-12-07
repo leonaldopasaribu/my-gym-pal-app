@@ -15,11 +15,6 @@
             (t === 'system' &&
               window.matchMedia('(prefers-color-scheme: dark)').matches);
           if (isDark) document.documentElement.classList.add('dark');
-          var isStandalone =
-            window.matchMedia('(display-mode: standalone)').matches ||
-            window.navigator.standalone === true;
-          if (isStandalone)
-            document.documentElement.classList.add('is-standalone');
         } catch {}
       })();
     </script>
@@ -69,107 +64,9 @@
       content="black-translucent"
     />
     <meta name="apple-mobile-web-app-title" content="MyGymPal" />
-    <style>
-      #app-splash {
-        position: fixed;
-        inset: 0;
-        z-index: 9999;
-        display: grid;
-        place-items: center;
-        background: #f5f5f7;
-        color: #18181b;
-        opacity: 1;
-        transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
-      }
-      html.dark #app-splash {
-        background: #0f0f0f;
-        color: #fafafa;
-      }
-      /* In installed PWA mode the OS already renders the splash logo; keep a seamless backdrop only to avoid double-logo jumps. */
-      html.is-standalone #app-splash {
-        background: #0e0e0e;
-      }
-      html.is-standalone #app-splash .app-splash-inner {
-        display: none;
-      }
-      @media (display-mode: standalone) {
-        #app-splash {
-          background: #0e0e0e;
-        }
-        #app-splash .app-splash-inner {
-          display: none;
-        }
-      }
-      #app-splash.is-hiding {
-        opacity: 0;
-        pointer-events: none;
-      }
-      .app-splash-inner {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 16px;
-      }
-      .app-splash-mark {
-        width: 72px;
-        height: 72px;
-        border-radius: 20px;
-        display: grid;
-        place-items: center;
-        background: #18181b;
-        color: #fafafa;
-        box-shadow:
-          0 14px 34px -12px rgba(0, 0, 0, 0.28),
-          inset 0 1px 0 rgba(255, 255, 255, 0.16);
-      }
-      html.dark .app-splash-mark {
-        background: #fafafa;
-        color: #0e0e0e;
-        box-shadow:
-          0 16px 40px -12px rgba(0, 0, 0, 0.85),
-          inset 0 1px 0 rgba(255, 255, 255, 0.8);
-      }
-      .app-splash-mark svg {
-        width: 48px;
-        height: 48px;
-      }
-      .app-splash-wordmark {
-        font-family:
-          'Space Grotesk',
-          Inter,
-          system-ui,
-          -apple-system,
-          sans-serif;
-        font-size: 16px;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #app-splash {
-          transition: opacity 150ms linear !important;
-        }
-      }
-    </style>
   </head>
 
   <body>
-    <div id="app-splash" aria-hidden="true">
-      <div class="app-splash-inner">
-        <div class="app-splash-mark">
-          <svg
-            viewBox="0 0 100 100"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M13 22 H24 L36.5 49 L49 22 H74.5 A12.5 12.5 0 0 1 87 34.5 V45.5 A12.5 12.5 0 0 1 74.5 58 H60 V78 H49 V58 L60 47 H72.5 A3.5 3.5 0 0 0 76 43.5 V36.5 A3.5 3.5 0 0 0 72.5 33 H60 V41.5 L49 52.5 V47 L40 66 H33 L24 47 V78 H13 Z"
-              fill="currentColor"
-            />
-          </svg>
-        </div>
-        <div class="app-splash-wordmark">My Gym Pal</div>
-      </div>
-    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
