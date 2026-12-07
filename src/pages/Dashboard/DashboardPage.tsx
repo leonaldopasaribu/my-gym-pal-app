@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useWorkouts, useRestDays, useExercises } from '@/lib/gym-store';
-import { Flame, Activity, Moon, X } from 'lucide-react';
+import { Activity, Flame, Moon } from 'lucide-react';
 import { toast } from 'sonner';
 import { LevelCard } from './components/LevelCard';
 import { MuscleBalanceCard } from './components/MuscleBalanceCard';
@@ -159,35 +159,16 @@ export function DashboardPage() {
         </p>
 
         {/* Today action */}
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          {todayIsRest && (
+        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2.5">
+          {todayHasWorkout && !todayIsRest ? (
             <>
-              <div className="border-border/60 bg-secondary/40 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs">
-                <Moon className="text-primary h-3.5 w-3.5" />
-                <span className="font-mono tracking-wider uppercase">
-                  Rest day today
-                </span>
-              </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  void handleRemoveRest(today).catch(() => {});
-                }}
-                className="gap-1"
-              >
-                <X className="h-3.5 w-3.5" /> Undo
-              </Button>
-            </>
-          )}
-          {!todayIsRest && todayHasWorkout && (
-            <>
-              <div className="border-border/60 bg-primary/10 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs">
-                <Flame className="text-primary h-3.5 w-3.5" />
-                <span className="font-mono tracking-wider uppercase">
-                  Workout logged today
-                </span>
-              </div>
+              <span className="text-foreground/85 inline-flex items-center gap-2 font-mono text-[11px] font-medium tracking-[0.14em] uppercase">
+                <span
+                  aria-hidden="true"
+                  className="bg-primary h-2 w-2 rounded-full"
+                />
+                Workout logged today
+              </span>
               <ShareProgressButton
                 date={today}
                 workouts={workouts}
@@ -195,15 +176,27 @@ export function DashboardPage() {
                 streak={streak}
               />
             </>
-          )}
-          {!todayHasWorkout && (
+          ) : todayIsRest ? (
+            <>
+              <span className="text-muted-foreground inline-flex items-center gap-2 font-mono text-[11px] font-medium tracking-[0.14em] uppercase">
+                <Moon className="text-primary h-3.5 w-3.5" aria-hidden="true" />
+                Rest day today
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setRestOpen(true)}
+              >
+                <Moon className="h-3.5 w-3.5" /> Log Rest Day
+              </Button>
+            </>
+          ) : (
             <Button
               size="sm"
               variant="outline"
               onClick={() => setRestOpen(true)}
             >
-              <Moon className="h-3.5 w-3.5" />
-              {todayIsRest ? 'Rest days' : 'Log rest day'}
+              <Moon className="h-3.5 w-3.5" /> Log Rest Day
             </Button>
           )}
         </div>
