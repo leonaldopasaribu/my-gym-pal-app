@@ -6,6 +6,18 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
     />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('theme');
+          var isDark =
+            t === 'dark' ||
+            (t === 'system' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) document.documentElement.classList.add('dark');
+        } catch {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -32,7 +44,16 @@
     />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f5f5f7" />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f5f5f7"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#0f0f0f"
+    />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
     <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
@@ -43,9 +64,121 @@
       content="black-translucent"
     />
     <meta name="apple-mobile-web-app-title" content="MyGymPal" />
+    <style>
+      #app-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        background: #f5f5f7;
+        color: #18181b;
+        opacity: 1;
+        transform: scale(1);
+        transition:
+          opacity 380ms cubic-bezier(0.22, 1, 0.36, 1),
+          transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      html.dark #app-splash {
+        background: #0f0f0f;
+        color: #fafafa;
+      }
+      #app-splash.is-hiding {
+        opacity: 0;
+        transform: scale(1.03);
+        pointer-events: none;
+      }
+      .app-splash-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        animation: splash-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      .app-splash-mark {
+        width: 72px;
+        height: 72px;
+        border-radius: 20px;
+        display: grid;
+        place-items: center;
+        background: #18181b;
+        color: #fafafa;
+        box-shadow:
+          0 14px 34px -12px rgba(0, 0, 0, 0.28),
+          inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        animation: splash-breathe 1.8s ease-in-out infinite;
+      }
+      html.dark .app-splash-mark {
+        background: #fafafa;
+        color: #0e0e0e;
+        box-shadow:
+          0 16px 40px -12px rgba(0, 0, 0, 0.85),
+          inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      }
+      .app-splash-mark svg {
+        width: 48px;
+        height: 48px;
+      }
+      .app-splash-wordmark {
+        font-family:
+          'Space Grotesk',
+          Inter,
+          system-ui,
+          -apple-system,
+          sans-serif;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      @keyframes splash-enter {
+        from {
+          opacity: 0;
+          transform: translateY(6px) scale(0.96);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      @keyframes splash-breathe {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.035);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #app-splash,
+        .app-splash-inner,
+        .app-splash-mark {
+          animation: none !important;
+          transition: opacity 150ms linear !important;
+          transform: none !important;
+        }
+      }
+    </style>
   </head>
 
   <body>
+    <div id="app-splash" aria-hidden="true">
+      <div class="app-splash-inner">
+        <div class="app-splash-mark">
+          <svg
+            viewBox="0 0 100 100"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M13 22 H24 L36.5 49 L49 22 H74.5 A12.5 12.5 0 0 1 87 34.5 V45.5 A12.5 12.5 0 0 1 74.5 58 H60 V78 H49 V58 L60 47 H72.5 A3.5 3.5 0 0 0 76 43.5 V36.5 A3.5 3.5 0 0 0 72.5 33 H60 V41.5 L49 52.5 V47 L40 66 H33 L24 47 V78 H13 Z"
+              fill="currentColor"
+            />
+          </svg>
+        </div>
+        <div class="app-splash-wordmark">My Gym Pal</div>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
