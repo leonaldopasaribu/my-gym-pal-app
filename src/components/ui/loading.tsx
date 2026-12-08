@@ -29,7 +29,7 @@ export function Loading({
     >
       <Loader2 className={cn('text-primary animate-spin', SIZES[size])} />
       {label && (
-        <p className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
+        <p className="text-muted-foreground font-mono text-xs tracking-wider">
           {label}
         </p>
       )}

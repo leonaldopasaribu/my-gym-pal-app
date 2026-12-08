@@ -43,6 +43,7 @@ export function WorkoutLoggerPage() {
   const isMobile = useIsMobile();
   const topRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
+  const recentRef = useRef<HTMLDivElement>(null);
   const [dateOpen, setDateOpen] = useState(false);
   const { exercises, isLoading: isLoadingExercises } = useExercises();
   const {
@@ -115,7 +116,8 @@ export function WorkoutLoggerPage() {
   };
 
   const resetForm = () => {
-    setSets([isCardio ? Utils.defaultCardioSet() : Utils.defaultStrengthSet()]);
+    setExerciseId('');
+    setSets([Utils.defaultStrengthSet()]);
     setEditingWorkoutId(null);
   };
 
@@ -181,6 +183,7 @@ export function WorkoutLoggerPage() {
     }
 
     setIsSavingWorkout(true);
+    const wasEditing = Boolean(editingWorkoutId);
     try {
       const previousMaxWeight = !isCardio
         ? await getExerciseMaxWeight(exerciseId)
@@ -213,8 +216,18 @@ export function WorkoutLoggerPage() {
       }
 
       resetForm();
-      // Scroll back to the very top after a successful save/update
-      requestAnimationFrame(scrollToTop);
+      if (wasEditing) {
+        setDate(Utils.shiftDays(0));
+        requestAnimationFrame(() => {
+          recentRef.current?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          });
+        });
+      } else {
+        // Scroll back to the very top so the user can immediately pick the next exercise
+        requestAnimationFrame(scrollToTop);
+      }
     } catch {
       toast.error('Failed to save workout');
     } finally {
@@ -291,7 +304,7 @@ export function WorkoutLoggerPage() {
         {/* ── Log Form ── */}
         <Card
           ref={formRef}
-          className="surface border-border/60 overflow-hidden p-4 sm:p-6"
+          className="surface border-border/60 scroll-mt-4 overflow-hidden p-4 sm:p-6"
         >
           <div className="space-y-5">
             {/* Exercise Picker */}
@@ -411,6 +424,7 @@ export function WorkoutLoggerPage() {
 
         {/* ── Recent Sessions ── */}
         <RecentSessionCard
+          ref={recentRef}
           isLoading={isLoadingWorkouts}
           recent={recent}
           exMap={exMap}

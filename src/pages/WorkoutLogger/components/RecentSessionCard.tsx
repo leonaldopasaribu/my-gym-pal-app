@@ -9,12 +9,14 @@ import { useNavigate } from 'react-router-dom';
 type ExerciseLike = { name: string; muscleGroup: string };
 
 export default function RecentSessionCard({
+  ref,
   isLoading,
   recent,
   exMap,
   onEdit,
   onDeleteRequest,
 }: {
+  ref?: React.Ref<HTMLDivElement>;
   isLoading: boolean;
   recent: WorkoutEntry[];
   exMap: Record<string, ExerciseLike>;
@@ -24,7 +26,10 @@ export default function RecentSessionCard({
   const navigate = useNavigate();
 
   return (
-    <Card className="surface border-border/60 overflow-hidden p-4 sm:p-6">
+    <Card
+      ref={ref}
+      className="surface border-border/60 scroll-mt-4 overflow-hidden p-4 sm:p-6"
+    >
       <div className="mb-1 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <CalendarDays className="text-primary h-4 w-4" />
