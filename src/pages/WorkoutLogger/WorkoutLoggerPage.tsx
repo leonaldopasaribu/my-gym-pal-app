@@ -359,17 +359,28 @@ export function WorkoutLoggerPage() {
             </div>
 
             {/* Sets */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label>{isCardio ? 'Intervals' : 'Sets'}</Label>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Label>{isCardio ? 'Intervals' : 'Sets'}</Label>
+                  <span className="border-border/70 bg-secondary/70 text-muted-foreground inline-flex h-5 min-w-5 items-center justify-center rounded-full border px-1.5 font-mono text-[10px] font-semibold tabular-nums">
+                    {sets.length}
+                  </span>
+                </div>
                 <Button
+                  type="button"
                   size="sm"
-                  variant="ghost"
+                  variant="outline"
                   onClick={addSet}
-                  className="text-primary active:bg-primary/20 hover:text-foreground h-8 cursor-pointer gap-1 transition-all duration-150 active:scale-95"
+                  className="h-8 gap-1.5 pr-3 pl-2 text-xs"
                 >
-                  <Plus className="h-4 w-4" />
-                  {isCardio ? 'Add Interval' : 'Add Set'}
+                  <span
+                    aria-hidden="true"
+                    className="bg-foreground text-background grid h-4.5 w-4.5 place-items-center rounded-full"
+                  >
+                    <Plus className="h-3 w-3 stroke-[2.75]" />
+                  </span>
+                  <span>{isCardio ? 'Add Interval' : 'Add Set'}</span>
                 </Button>
               </div>
 

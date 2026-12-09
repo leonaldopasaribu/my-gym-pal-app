@@ -568,9 +568,14 @@ export function OnboardingWizard({
                     label="Saving..."
                     className="flex-row gap-2"
                   />
+                ) : step === TOTAL_STEPS ? (
+                  <>
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                    <span>Finish</span>
+                  </>
                 ) : (
                   <>
-                    <span>{step === TOTAL_STEPS ? 'Finish' : 'Continue'}</span>
+                    <span>Continue</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </>
                 )}

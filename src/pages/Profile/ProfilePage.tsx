@@ -377,38 +377,25 @@ export function ProfilePage() {
 
           {/* BMI Spotlight Bento Card */}
           <Card className="surface border-border/60 rounded-3xl p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-muted-foreground font-mono text-[10px] tracking-[0.24em] uppercase">
-                  Body Mass Index
-                </p>
-                <div className="mt-2 flex items-baseline gap-3">
-                  <span className="font-display text-5xl leading-none font-bold tracking-tight tabular-nums">
-                    {savedBmi ? savedBmi.value.toFixed(1) : '—'}
+            <div>
+              <p className="text-muted-foreground font-mono text-[10px] tracking-[0.24em] uppercase">
+                Body Mass Index
+              </p>
+              <div className="mt-2 flex items-baseline gap-3">
+                <span className="font-display text-5xl leading-none font-bold tracking-tight tabular-nums">
+                  {savedBmi ? savedBmi.value.toFixed(1) : '—'}
+                </span>
+                {savedBmi && (
+                  <span
+                    className={cn(
+                      'inline-flex items-center rounded-full border px-3 py-1 font-mono text-xs font-semibold',
+                      BMI_BADGE_STYLES[savedBmi.category]
+                    )}
+                  >
+                    {savedBmi.label}
                   </span>
-                  {savedBmi && (
-                    <span
-                      className={cn(
-                        'inline-flex items-center rounded-full border px-3 py-1 font-mono text-xs font-semibold',
-                        BMI_BADGE_STYLES[savedBmi.category]
-                      )}
-                    >
-                      {savedBmi.label}
-                    </span>
-                  )}
-                </div>
+                )}
               </div>
-
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => setActiveTab('edit')}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                Edit
-              </Button>
             </div>
 
             {savedBmi ? (
