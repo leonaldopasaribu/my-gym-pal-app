@@ -1,10 +1,19 @@
 // gym-store.ts
 
 import { useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { useAuth } from '@/hooks/use-auth';
 import { Utils } from '@/lib/utils';
+import {
+  computeNextProfileWeightState,
+  parseFitnessGoal,
+  parseGender,
+  type FitnessGoal,
+  type Gender,
+  type UserProfile,
+} from '@/lib/body-metrics';
 import type {
   Exercise,
   MuscleGroup,
@@ -444,6 +453,171 @@ export function useRestDays() {
   };
 
   return { restDays: items, addRestDay, removeRestDay, isLoading };
+}
+
+// ─── useUserProfile ───────────────────────────────────────────────────────────
+
+interface DbUserProfile {
+  user_id: string;
+  gender: string | null;
+  birth_date: string | null;
+  height_cm: number | null;
+  weight_kg: number | null;
+  previous_weight_kg: number | null;
+  fitness_goal: string | null;
+  weight_updated_at: string | null;
+  onboarding_completed_at: string | null;
+  updated_at: string;
+}
+
+function fromDbProfile(row: DbUserProfile): UserProfile {
+  return {
+    userId: row.user_id,
+    gender: parseGender(row.gender),
+    birthDate: row.birth_date,
+    heightCm: row.height_cm === null ? null : Number(row.height_cm),
+    weightKg: row.weight_kg === null ? null : Number(row.weight_kg),
+    previousWeightKg:
+      row.previous_weight_kg === null ? null : Number(row.previous_weight_kg),
+    fitnessGoal: parseFitnessGoal(row.fitness_goal),
+    weightUpdatedAt: row.weight_updated_at,
+    onboardingCompletedAt: row.onboarding_completed_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+async function fetchUserProfile(userId: string): Promise<UserProfile | null> {
+  const { data, error } = await supabase
+    .from('user_profiles')
+    .select('*')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data) return null;
+  return fromDbProfile(data as DbUserProfile);
+}
+
+export interface SaveProfileInput {
+  gender?: Gender | null;
+  birthDate?: string | null;
+  heightCm?: number | null;
+  weightKg?: number | null;
+  fitnessGoal?: FitnessGoal | null;
+  markOnboardingComplete?: boolean;
+}
+
+export function useUserProfile() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const queryKey = ['user-profile', user?.id ?? null] as const;
+
+  const {
+    data: profile = null,
+    isLoading,
+    isError: hasError,
+  } = useQuery({
+    queryKey,
+    queryFn: () => fetchUserProfile(user!.id),
+    enabled: Boolean(user),
+    retry: false,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const saveProfile = async (input: SaveProfileInput) => {
+    if (!user) return;
+    const nowIso = new Date().toISOString();
+
+    const nextGender =
+      input.gender !== undefined ? input.gender : (profile?.gender ?? null);
+    const nextBirthDate =
+      input.birthDate !== undefined
+        ? input.birthDate
+        : (profile?.birthDate ?? null);
+    const nextHeightRaw =
+      input.heightCm !== undefined
+        ? input.heightCm
+        : (profile?.heightCm ?? null);
+    const nextWeightRaw =
+      input.weightKg !== undefined
+        ? input.weightKg
+        : (profile?.weightKg ?? null);
+    const nextFitnessGoal =
+      input.fitnessGoal !== undefined
+        ? input.fitnessGoal
+        : (profile?.fitnessGoal ?? null);
+
+    const nextWeight = computeNextProfileWeightState(
+      profile,
+      nextWeightRaw,
+      nowIso
+    );
+    const roundedHeight =
+      nextHeightRaw === null ? null : Math.round(nextHeightRaw * 10) / 10;
+    const onboardingCompletedAt =
+      input.markOnboardingComplete || profile?.onboardingCompletedAt
+        ? (profile?.onboardingCompletedAt ?? nowIso)
+        : nowIso;
+
+    const { data } = await supabase
+      .from('user_profiles')
+      .upsert(
+        {
+          user_id: user.id,
+          gender: nextGender,
+          birth_date: nextBirthDate,
+          height_cm: roundedHeight,
+          weight_kg: nextWeight.weightKg,
+          previous_weight_kg: nextWeight.previousWeightKg,
+          fitness_goal: nextFitnessGoal,
+          weight_updated_at: nextWeight.weightUpdatedAt,
+          onboarding_completed_at: onboardingCompletedAt,
+          updated_at: nowIso,
+        },
+        { onConflict: 'user_id' }
+      )
+      .select('*')
+      .single()
+      .throwOnError();
+
+    if (data) {
+      queryClient.setQueryData(queryKey, fromDbProfile(data as DbUserProfile));
+    } else {
+      await queryClient.invalidateQueries({ queryKey });
+    }
+  };
+
+  const skipOnboarding = async () => {
+    if (!user) return;
+    const nowIso = new Date().toISOString();
+    const { data } = await supabase
+      .from('user_profiles')
+      .upsert(
+        {
+          user_id: user.id,
+          onboarding_completed_at: nowIso,
+          updated_at: nowIso,
+        },
+        { onConflict: 'user_id' }
+      )
+      .select('*')
+      .single()
+      .throwOnError();
+
+    if (data) {
+      queryClient.setQueryData(queryKey, fromDbProfile(data as DbUserProfile));
+    } else {
+      await queryClient.invalidateQueries({ queryKey });
+    }
+  };
+
+  return {
+    profile,
+    saveProfile,
+    skipOnboarding,
+    isLoading: Boolean(user) && isLoading,
+    hasError,
+  };
 }
 
 // ─── useLastSession ───────────────────────────────────────────────────────────

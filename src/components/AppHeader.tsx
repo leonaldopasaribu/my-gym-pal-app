@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom';
 import { LogOut, ArrowLeft } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Button } from '@/components/ui/button';
+import { ROUTE_URL } from '@/constants/route-url';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -67,14 +69,17 @@ export function AppHeader({ isShowButtonBack, handleBack }: AppHeaderProps) {
         {user && (
           <div className="flex items-center gap-2">
             <ThemeToggle variant="ghost" className="h-9 w-9" />
-            <div className="border-border/60 bg-secondary/60 hidden items-center gap-2 rounded-full border px-2.5 py-1.5 sm:flex">
+            <Link
+              to={ROUTE_URL.PROFILE}
+              className="border-border/60 bg-secondary/60 hover:bg-secondary hidden items-center gap-2 rounded-full border px-2.5 py-1.5 transition-colors sm:flex"
+            >
               <div className="bg-foreground text-background grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold">
                 {userInitial}
               </div>
               <span className="text-muted-foreground max-w-35 truncate font-mono text-xs">
                 {user.email}
               </span>
-            </div>
+            </Link>
             <Button
               size="sm"
               variant="ghost"

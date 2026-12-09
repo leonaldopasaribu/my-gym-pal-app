@@ -5,16 +5,17 @@ import {
   Trophy,
   LayoutDashboard,
   Sparkles,
-  MoreHorizontal,
   Rocket,
   Flame,
+  User,
 } from 'lucide-react';
 import { ROUTE_URL } from '@/constants/route-url';
 import { useState, useEffect, useRef } from 'react';
-import { ThemeToggle } from '@/components/ThemeToggle';
 import AppFooter from '@/components/AppFooter';
 import { useAuth } from '@/hooks/use-auth';
+import { useUserProfile } from '@/lib/gym-store';
 import { Utils } from '@/lib/utils';
+import { OnboardingWizard } from './Profile/components/OnboardingWizard';
 
 const NAV_ITEMS = [
   {
@@ -38,6 +39,7 @@ const NAV_ITEMS = [
   },
   { to: ROUTE_URL.PERSONAL_RECORDS, end: false, icon: Trophy, label: 'PRs' },
   { to: ROUTE_URL.AI_COACH, end: false, icon: Sparkles, label: 'Coach' },
+  { to: ROUTE_URL.PROFILE, end: false, icon: User, label: 'Profile' },
 ];
 
 const MOBILE_NAV_ITEMS = [
@@ -61,10 +63,6 @@ const MOBILE_NAV_ITEMS = [
   },
 ];
 
-const MORE_ITEMS = [
-  { to: ROUTE_URL.PERSONAL_RECORDS, end: false, icon: Trophy, label: 'PRs' },
-];
-
 type IndicatorRect = {
   left: number;
   top: number;
@@ -76,19 +74,25 @@ const Index = () => {
   const location = useLocation();
   const isDashboardPage = location.pathname === ROUTE_URL.DASHBOARD;
   const isAiCoachPage = location.pathname === ROUTE_URL.AI_COACH;
-  // Tracked per-path so navigating to another route closes the drawer without
-  // needing a setState-in-effect.
-  const [moreOpenPath, setMoreOpenPath] = useState<string | null>(null);
-  const moreOpen = moreOpenPath === location.pathname;
 
   const { user } = useAuth();
+  const {
+    profile,
+    saveProfile,
+    skipOnboarding,
+    isLoading: isProfileLoading,
+    hasError: hasProfileError,
+  } = useUserProfile();
+  const [autoWizardDismissed, setAutoWizardDismissed] = useState(false);
+  const [keepOnboardingOutro, setKeepOnboardingOutro] = useState(false);
   const displayName = user?.email ? user.email.split('@')[0] : 'Athlete';
 
-  const isMoreActive = MORE_ITEMS.some((item) =>
-    item.end
-      ? location.pathname === item.to
-      : location.pathname.startsWith(item.to)
-  );
+  const showAutoOnboarding =
+    !autoWizardDismissed &&
+    (keepOnboardingOutro ||
+      (!isProfileLoading &&
+        !hasProfileError &&
+        (!profile || !profile.onboardingCompletedAt)));
 
   // ── Desktop nav: sliding pill indicator ──────────────────────────────────
   const itemRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
@@ -211,59 +215,6 @@ const Index = () => {
 
         <AppFooter />
       </main>
-
-      {/* More drawer backdrop */}
-      {moreOpen && (
-        <div
-          className="fixed inset-0 z-30 md:hidden"
-          onClick={() => setMoreOpenPath(null)}
-        />
-      )}
-
-      {/* More drawer */}
-      <div
-        className={[
-          'border-border/60 bg-background/95 fixed inset-x-0 z-40 rounded-t-2xl border-t backdrop-blur-xl transition-transform duration-300 md:hidden',
-          moreOpen ? 'translate-y-0' : 'translate-y-full',
-        ].join(' ')}
-        style={{ bottom: '64px' }}
-      >
-        <div className="flex justify-center pt-2 pb-1">
-          <div className="bg-border h-1 w-9 rounded-full" />
-        </div>
-        <p className="text-muted-foreground px-5 pb-2 font-mono text-[10px] tracking-[0.2em] uppercase">
-          More
-        </p>
-        <div className="border-border/40 grid grid-cols-3 border-t">
-          {MORE_ITEMS.map(({ to, end, icon: Icon, label }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                [
-                  'flex flex-col items-center justify-center gap-1.5 py-4 text-[11px] tracking-wider uppercase transition-colors',
-                  isActive ? 'text-primary' : 'text-muted-foreground',
-                ].join(' ')
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon className="h-6 w-6" />
-                  <span>{label}</span>
-                  {isActive && (
-                    <span className="bg-primary h-1 w-1 rounded-full" />
-                  )}
-                </>
-              )}
-            </NavLink>
-          ))}
-        </div>
-        <div
-          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-          className="h-2"
-        />
-      </div>
 
       {/* Mobile bottom nav (<768px) */}
       <nav
@@ -396,37 +347,54 @@ const Index = () => {
           )}
         </NavLink>
 
-        {/* More */}
-        <button
-          onClick={() =>
-            setMoreOpenPath((prev) =>
-              prev === location.pathname ? null : location.pathname
-            )
-          }
+        {/* Profile */}
+        <NavLink
+          to={ROUTE_URL.PROFILE}
+          end={false}
           className="flex flex-1 flex-col items-center gap-1 text-[11px] transition-colors"
-          aria-label="More menu"
         >
-          <span
-            className={[
-              'grid h-8 w-8 place-items-center rounded-full transition-colors duration-200',
-              isMoreActive || moreOpen
-                ? 'bg-primary/15 text-primary'
-                : 'text-muted-foreground',
-            ].join(' ')}
-          >
-            <MoreHorizontal className="h-5 w-5" />
-          </span>
-          <span
-            className={
-              isMoreActive || moreOpen
-                ? 'text-primary font-bold'
-                : 'text-muted-foreground font-medium'
-            }
-          >
-            More
-          </span>
-        </button>
+          {({ isActive }) => (
+            <>
+              <span
+                className={[
+                  'grid h-8 w-8 place-items-center rounded-full transition-colors duration-200',
+                  isActive
+                    ? 'bg-primary/15 text-primary'
+                    : 'text-muted-foreground',
+                ].join(' ')}
+              >
+                <User className="h-5 w-5" />
+              </span>
+              <span
+                className={
+                  isActive
+                    ? 'text-primary font-bold'
+                    : 'text-muted-foreground font-medium'
+                }
+              >
+                Profile
+              </span>
+            </>
+          )}
+        </NavLink>
       </nav>
+
+      {showAutoOnboarding && (
+        <OnboardingWizard
+          open={showAutoOnboarding}
+          mode="auto"
+          initialProfile={profile}
+          onSave={async (input) => {
+            setKeepOnboardingOutro(true);
+            await saveProfile(input);
+          }}
+          onSkip={skipOnboarding}
+          onClose={() => {
+            setKeepOnboardingOutro(false);
+            setAutoWizardDismissed(true);
+          }}
+        />
+      )}
     </div>
   );
 };

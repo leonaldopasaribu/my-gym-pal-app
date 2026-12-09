@@ -41,6 +41,11 @@ const PersonalRecordsPage = lazy(() =>
     default: m.PersonalRecordsPage,
   }))
 );
+const ProfilePage = lazy(() =>
+  import('./pages/Profile/ProfilePage.tsx').then((m) => ({
+    default: m.ProfilePage,
+  }))
+);
 const ProgressViewPage = lazy(() =>
   import('./pages/ProgressView/ProgressViewPage.tsx').then((m) => ({
     default: m.ProgressViewPage,
@@ -117,6 +122,7 @@ function AppRoutes() {
               path={ROUTE_URL.PERSONAL_RECORDS}
               element={<PersonalRecordsPage />}
             />
+            <Route path={ROUTE_URL.PROFILE} element={<ProfilePage />} />
             <Route path={ROUTE_URL.AI_COACH} element={<AICoachPage />} />
           </Route>
           <Route path={ROUTE_URL.SERVER_ERROR} element={<ServerErrorPage />} />
