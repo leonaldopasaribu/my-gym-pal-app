@@ -42,7 +42,7 @@ describe('ProfilePage', () => {
     mockProfile = null;
   });
 
-  it('should display gender age goal height weight BMI and weight delta when profile measurements exist', () => {
+  it('should display athlete hero bento metrics BMI encouragement and shortcuts on overview tab when profile exists', () => {
     mockProfile = {
       userId: 'user-1',
       gender: 'male',
@@ -58,23 +58,27 @@ describe('ProfilePage', () => {
 
     renderProfile();
 
-    expect(screen.getByRole('radio', { name: /^male$/i })).toBeChecked();
-    expect(screen.getByRole('radio', { name: /gain muscles/i })).toBeChecked();
-    expect(screen.getAllByText('175').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('70').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('70.0')).toBeInTheDocument();
+    expect(screen.getByText(/male · \d+ yrs/i)).toBeInTheDocument();
+    expect(screen.getByText('Gain Muscles')).toBeInTheDocument();
+    expect(screen.getByText('175')).toBeInTheDocument();
+    expect(screen.getByText('70')).toBeInTheDocument();
+    expect(screen.getByText('-1.5 kg')).toBeInTheDocument();
+    expect(screen.getByText('Prev 71.5 kg')).toBeInTheDocument();
     expect(screen.getByText('22.9')).toBeInTheDocument();
     expect(screen.getByText('Normal')).toBeInTheDocument();
     expect(screen.getByText(/right in the sweet spot/i)).toBeInTheDocument();
-    expect(screen.getByText('-1.5 kg vs prev')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: /personal records/i })
     ).toHaveAttribute('href', '/personal-records');
+    expect(
+      screen.getByRole('link', { name: /workout history/i })
+    ).toHaveAttribute('href', '/workouts');
   });
 
-  it('should toggle imperial units on weight and height rulers when user switches lb and ft', () => {
+  it('should switch to Update Stats tab and toggle imperial units on weight and height rulers when user interacts', () => {
     renderProfile();
 
+    fireEvent.click(screen.getByRole('tab', { name: /update stats/i }));
     fireEvent.click(screen.getByRole('radio', { name: /^lb$/i }));
     fireEvent.click(screen.getByRole('radio', { name: /^ft$/i }));
 
@@ -82,9 +86,10 @@ describe('ProfilePage', () => {
     expect(screen.getByText('5\'8"')).toBeInTheDocument();
   });
 
-  it('should save updated gender goal height and weight from ruler controls when submitting form', async () => {
+  it('should save updated gender goal height and weight from Update Stats tab and return to overview', async () => {
     renderProfile();
 
+    fireEvent.click(screen.getByRole('tab', { name: /update stats/i }));
     fireEvent.click(screen.getByRole('radio', { name: /^female$/i }));
     fireEvent.click(screen.getByRole('radio', { name: /lose weight/i }));
     fireEvent.click(
@@ -103,5 +108,10 @@ describe('ProfilePage', () => {
         weightKg: 70.1,
       });
     });
+
+    expect(screen.getByRole('tab', { name: /overview/i })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
   });
 });
