@@ -57,7 +57,13 @@ const WorkoutLoggerPage = lazy(() =>
   }))
 );
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 // TODO: In the future, we can use feature flag dari Supabase
 const isUnderMaintenance = false;

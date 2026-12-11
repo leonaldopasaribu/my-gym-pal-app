@@ -170,11 +170,12 @@ async function ensureSeed(userId: string) {
 
 export function useExercises() {
   const { user } = useAuth();
+  const userId = user?.id ?? null;
   const [items, setItems] = useState<Exercise[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setItems([]);
       setIsLoading(false);
       return;
@@ -182,22 +183,22 @@ export function useExercises() {
     const { data, error } = await supabase
       .from('exercises')
       .select('*')
-      .eq('user_id', user.id)
+      .eq('user_id', userId)
       .order('created_at', { ascending: false });
     if (!error && data) setItems((data as DbExercise[]).map(fromDbEx));
-  }, [user]);
+  }, [userId]);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      if (!user) {
+      if (!userId) {
         setItems([]);
         setIsLoading(false);
         return;
       }
       setIsLoading(true);
-      await migrateLocalData(user.id);
-      await ensureSeed(user.id);
+      await migrateLocalData(userId);
+      await ensureSeed(userId);
       if (!cancelled) {
         await refresh();
         setIsLoading(false);
@@ -206,16 +207,16 @@ export function useExercises() {
     return () => {
       cancelled = true;
     };
-  }, [user, refresh]);
+  }, [userId, refresh]);
 
   const addExercise = async (
     e: Omit<Exercise, 'id' | 'createdAt'>
   ): Promise<Exercise | undefined> => {
-    if (!user) return;
+    if (!userId) return;
     const { data, error } = await supabase
       .from('exercises')
       .insert({
-        user_id: user.id,
+        user_id: userId,
         name: e.name,
         muscle_group: e.muscleGroup,
         notes: e.notes ?? null,
@@ -275,30 +276,31 @@ async function fetchWorkouts(
 
 export function useWorkouts(options: UseWorkoutsOptions = {}) {
   const { user } = useAuth();
+  const userId = user?.id ?? null;
   const { limit } = options;
   const [items, setItems] = useState<WorkoutEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setItems([]);
       setIsLoading(false);
       return;
     }
-    setItems(await fetchWorkouts(user.id, limit));
+    setItems(await fetchWorkouts(userId, limit));
     setIsLoading(false);
-  }, [user, limit]);
+  }, [userId, limit]);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      if (!user) {
+      if (!userId) {
         setItems([]);
         setIsLoading(false);
         return;
       }
       setIsLoading(true);
-      const rows = await fetchWorkouts(user.id, limit);
+      const rows = await fetchWorkouts(userId, limit);
       if (cancelled) return;
       setItems(rows);
       setIsLoading(false);
@@ -306,12 +308,12 @@ export function useWorkouts(options: UseWorkoutsOptions = {}) {
     return () => {
       cancelled = true;
     };
-  }, [user, limit]);
+  }, [userId, limit]);
 
   const addWorkout = async (w: Omit<WorkoutEntry, 'id' | 'createdAt'>) => {
-    if (!user) return;
+    if (!userId) return;
     const { error } = await supabase.from('workouts').insert({
-      user_id: user.id,
+      user_id: userId,
       exercise_id: w.exerciseId,
       date: w.date,
       sets: w.sets as unknown as Json,
@@ -322,10 +324,10 @@ export function useWorkouts(options: UseWorkoutsOptions = {}) {
   };
   const getExerciseMaxWeight = useCallback(
     async (exerciseId: string): Promise<number | null> => {
-      if (!user) return null;
-      return fetchExerciseMaxWeight(user.id, exerciseId);
+      if (!userId) return null;
+      return fetchExerciseMaxWeight(userId, exerciseId);
     },
-    [user]
+    [userId]
   );
   const removeWorkout = async (id: string) => {
     await supabase.from('workouts').delete().eq('id', id);
@@ -392,29 +394,30 @@ async function fetchRestDays(userId: string): Promise<RestDay[]> {
 
 export function useRestDays() {
   const { user } = useAuth();
+  const userId = user?.id ?? null;
   const [items, setItems] = useState<RestDay[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setItems([]);
       setIsLoading(false);
       return;
     }
-    setItems(await fetchRestDays(user.id));
+    setItems(await fetchRestDays(userId));
     setIsLoading(false);
-  }, [user]);
+  }, [userId]);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      if (!user) {
+      if (!userId) {
         setItems([]);
         setIsLoading(false);
         return;
       }
       setIsLoading(true);
-      const rows = await fetchRestDays(user.id);
+      const rows = await fetchRestDays(userId);
       if (cancelled) return;
       setItems(rows);
       setIsLoading(false);
@@ -422,16 +425,16 @@ export function useRestDays() {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [userId]);
 
   const addRestDay = async (date: Date | string, note?: string) => {
-    if (!user) return;
+    if (!userId) return;
     const isoDate = typeof date === 'string' ? date : Utils.dateToISO(date);
     await supabase
       .from('rest_days')
       .upsert(
         {
-          user_id: user.id,
+          user_id: userId,
           date: isoDate,
           note: note ?? null,
         },
@@ -442,11 +445,11 @@ export function useRestDays() {
   };
 
   const removeRestDay = async (date: string) => {
-    if (!user) return;
+    if (!userId) return;
     await supabase
       .from('rest_days')
       .delete()
-      .eq('user_id', user.id)
+      .eq('user_id', userId)
       .eq('date', date)
       .throwOnError();
     await refresh();
@@ -509,8 +512,9 @@ export interface SaveProfileInput {
 
 export function useUserProfile() {
   const { user } = useAuth();
+  const userId = user?.id ?? null;
   const queryClient = useQueryClient();
-  const queryKey = ['user-profile', user?.id ?? null] as const;
+  const queryKey = ['user-profile', userId] as const;
 
   const {
     data: profile = null,
@@ -518,14 +522,14 @@ export function useUserProfile() {
     isError: hasError,
   } = useQuery({
     queryKey,
-    queryFn: () => fetchUserProfile(user!.id),
-    enabled: Boolean(user),
+    queryFn: () => fetchUserProfile(userId!),
+    enabled: Boolean(userId),
     retry: false,
     staleTime: 1000 * 60 * 5,
   });
 
   const saveProfile = async (input: SaveProfileInput) => {
-    if (!user) return;
+    if (!userId) return;
     const nowIso = new Date().toISOString();
 
     const nextGender =
@@ -563,7 +567,7 @@ export function useUserProfile() {
       .from('user_profiles')
       .upsert(
         {
-          user_id: user.id,
+          user_id: userId,
           gender: nextGender,
           birth_date: nextBirthDate,
           height_cm: roundedHeight,
@@ -588,13 +592,13 @@ export function useUserProfile() {
   };
 
   const skipOnboarding = async () => {
-    if (!user) return;
+    if (!userId) return;
     const nowIso = new Date().toISOString();
     const { data } = await supabase
       .from('user_profiles')
       .upsert(
         {
-          user_id: user.id,
+          user_id: userId,
           onboarding_completed_at: nowIso,
           updated_at: nowIso,
         },
@@ -615,7 +619,7 @@ export function useUserProfile() {
     profile,
     saveProfile,
     skipOnboarding,
-    isLoading: Boolean(user) && isLoading,
+    isLoading: Boolean(userId) && isLoading,
     hasError,
   };
 }
@@ -624,13 +628,14 @@ export function useUserProfile() {
 
 export function useLastSession(exerciseId: string | null) {
   const { user } = useAuth();
+  const userId = user?.id ?? null;
   const [lastSession, setLastSession] = useState<WorkoutEntry | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      if (!user || !exerciseId) {
+      if (!userId || !exerciseId) {
         setLastSession(null);
         return;
       }
@@ -640,7 +645,7 @@ export function useLastSession(exerciseId: string | null) {
       const { data } = await supabase
         .from('workouts')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .eq('exercise_id', exerciseId)
         .order('date', { ascending: false })
         .order('created_at', { ascending: false })
@@ -655,7 +660,7 @@ export function useLastSession(exerciseId: string | null) {
     return () => {
       cancelled = true;
     };
-  }, [user, exerciseId]);
+  }, [userId, exerciseId]);
 
   return { lastSession, isLoading };
 }
