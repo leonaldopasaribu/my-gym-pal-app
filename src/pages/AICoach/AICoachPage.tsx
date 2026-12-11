@@ -683,13 +683,6 @@ ATURAN FORMAT:
             <h2 className="font-display text-2xl font-bold tracking-tight">
               AI Coach
             </h2>
-            <span className="border-border/70 bg-secondary/70 text-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-wider uppercase">
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-emerald-500"
-              />
-              Live Data
-            </span>
           </div>
           <p className="text-muted-foreground mt-0.5 text-sm">
             Coaching grounded in your workouts, recovery, and body profile.
