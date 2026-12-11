@@ -41,7 +41,7 @@ export function DatePicker({
     <Button
       type="button"
       variant="outline"
-      className="border-border/60 bg-secondary/40 text-muted-foreground hover:border-primary/40 h-12 w-full justify-start gap-2 text-left font-normal"
+      className="border-border/70 bg-secondary/40 text-foreground hover:border-foreground/25 h-12 w-full justify-start gap-2.5 rounded-xl px-4 text-left font-sans font-medium"
     >
       <CalendarIcon className="text-primary h-4 w-4 shrink-0" />
       <span className="truncate capitalize">{Utils.formatDateID(value)}</span>
@@ -98,7 +98,9 @@ export function DatePicker({
           <div className="flex justify-center">{calendar}</div>
           <DrawerFooter>
             <DrawerClose asChild>
-              <Button variant="outline">Close</Button>
+              <Button size="lg" variant="outline">
+                Close
+              </Button>
             </DrawerClose>
           </DrawerFooter>
         </DrawerContent>

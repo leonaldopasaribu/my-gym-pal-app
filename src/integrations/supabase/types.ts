@@ -65,6 +65,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      user_profiles: {
+        Row: {
+          birth_date: string | null;
+          created_at: string;
+          fitness_goal: string | null;
+          gender: string | null;
+          height_cm: number | null;
+          onboarding_completed_at: string | null;
+          previous_weight_kg: number | null;
+          updated_at: string;
+          user_id: string;
+          weight_kg: number | null;
+          weight_updated_at: string | null;
+        };
+        Insert: {
+          birth_date?: string | null;
+          created_at?: string;
+          fitness_goal?: string | null;
+          gender?: string | null;
+          height_cm?: number | null;
+          onboarding_completed_at?: string | null;
+          previous_weight_kg?: number | null;
+          updated_at?: string;
+          user_id: string;
+          weight_kg?: number | null;
+          weight_updated_at?: string | null;
+        };
+        Update: {
+          birth_date?: string | null;
+          created_at?: string;
+          fitness_goal?: string | null;
+          gender?: string | null;
+          height_cm?: number | null;
+          onboarding_completed_at?: string | null;
+          previous_weight_kg?: number | null;
+          updated_at?: string;
+          user_id?: string;
+          weight_kg?: number | null;
+          weight_updated_at?: string | null;
+        };
+        Relationships: [];
+      };
       workouts: {
         Row: {
           created_at: string;

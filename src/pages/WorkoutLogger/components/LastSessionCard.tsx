@@ -103,8 +103,9 @@ export function LastSessionCard({
 
         <Button
           size="sm"
+          variant="secondary"
           onClick={onCopy}
-          className="bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground h-9 w-full gap-2 border-none text-xs font-bold transition-all active:scale-[0.98]"
+          className="w-full"
         >
           <Copy className="h-3.5 w-3.5" />
           Copy Last Session

@@ -119,7 +119,7 @@ export function RecentSessionsList({
                       <Button
                         size="icon"
                         variant="ghost"
-                        className="text-muted-foreground h-7 w-7 hover:text-black"
+                        className="text-muted-foreground hover:text-foreground h-7 w-7"
                         onClick={() => onEdit(w.id)}
                         aria-label="Edit workout"
                       >

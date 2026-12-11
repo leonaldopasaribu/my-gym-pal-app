@@ -1,5 +1,8 @@
-import { Dumbbell, LogOut, Flame, ArrowLeft } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { LogOut, ArrowLeft } from 'lucide-react';
+import { BrandLogo } from '@/components/BrandLogo';
 import { Button } from '@/components/ui/button';
+import { ROUTE_URL } from '@/constants/route-url';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -14,7 +17,7 @@ export function AppHeader({ isShowButtonBack, handleBack }: AppHeaderProps) {
 
   const handleLogout = async () => {
     await signOut();
-    toast.success('See you later 👋');
+    toast.success('See you later');
   };
 
   const userInitial = user?.email?.[0]?.toUpperCase() ?? '?';
@@ -49,14 +52,9 @@ export function AppHeader({ isShowButtonBack, handleBack }: AppHeaderProps) {
               <ArrowLeft className="h-4 w-4" />
             </Button>
           ) : (
-            <div className="group border-border from-foreground/10 to-foreground/2 shadow-card relative grid h-11 w-11 place-items-center rounded-2xl border bg-linear-to-br">
-              <Dumbbell className="text-foreground h-5 w-5 transition-transform group-hover:rotate-12" />
-
-              <span className="bg-foreground absolute -top-1 -right-1 grid h-3 w-3 place-items-center rounded-full">
-                <Flame className="text-background h-2 w-2" strokeWidth={3} />
-              </span>
-
-              <span className="animate-pulse-glow ring-foreground/10 absolute inset-0 rounded-2xl ring-1" />
+            <div className="group bg-foreground text-background shadow-card relative grid h-10 w-10 place-items-center rounded-xl transition-transform duration-200 hover:scale-[1.03]">
+              <BrandLogo className="h-7 w-7" />
+              <span className="ring-foreground/15 pointer-events-none absolute inset-0 rounded-xl ring-1" />
             </div>
           )}
 
@@ -71,14 +69,17 @@ export function AppHeader({ isShowButtonBack, handleBack }: AppHeaderProps) {
         {user && (
           <div className="flex items-center gap-2">
             <ThemeToggle variant="ghost" className="h-9 w-9" />
-            <div className="border-border/60 bg-secondary/60 hidden items-center gap-2 rounded-full border px-2.5 py-1.5 sm:flex">
+            <Link
+              to={ROUTE_URL.PROFILE}
+              className="border-border/60 bg-secondary/60 hover:bg-secondary hidden items-center gap-2 rounded-full border px-2.5 py-1.5 transition-colors sm:flex"
+            >
               <div className="bg-foreground text-background grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold">
                 {userInitial}
               </div>
               <span className="text-muted-foreground max-w-35 truncate font-mono text-xs">
                 {user.email}
               </span>
-            </div>
+            </Link>
             <Button
               size="sm"
               variant="ghost"

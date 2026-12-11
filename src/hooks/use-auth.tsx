@@ -1,7 +1,9 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
   ReactNode,
 } from 'react';
@@ -17,40 +19,56 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+function isSameSession(prev: Session | null, next: Session | null): boolean {
+  if (prev === next) return true;
+  if (!prev || !next) return false;
+  return (
+    prev.access_token === next.access_token &&
+    prev.user.id === next.user.id &&
+    prev.user.email === next.user.email
+  );
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    const syncSession = (next: Session | null) => {
+      setSession((prev) => (isSameSession(prev, next) ? prev : next));
+      setIsLoading(false);
+    };
+
     // Set listener FIRST
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
-      setIsLoading(false);
+      syncSession(s);
     });
 
     // THEN get existing session
     supabase.auth.getSession().then(({ data: { session: s } }) => {
-      setSession(s);
-      setIsLoading(false);
+      syncSession(s);
     });
 
     return () => subscription.unsubscribe();
   }, []);
 
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
     await supabase.auth.signOut();
-  };
+  }, []);
 
-  return (
-    <AuthContext.Provider
-      value={{ session, user: session?.user ?? null, isLoading, signOut }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      session,
+      user: session?.user ?? null,
+      isLoading,
+      signOut,
+    }),
+    [session, isLoading, signOut]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

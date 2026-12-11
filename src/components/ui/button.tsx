@@ -5,25 +5,26 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'font-display ring-offset-background focus-visible:ring-ring inline-flex cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-semibold tracking-[-0.01em] whitespace-nowrap transition-all duration-150 ease-out select-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/90',
+        default:
+          'border-primary/90 bg-primary text-primary-foreground hover:bg-primary/90 border shadow-[0_2px_10px_-3px_hsl(var(--primary)/0.4),inset_0_1px_0_hsl(0_0%_100%/0.2)] hover:shadow-[0_6px_18px_-6px_hsl(var(--primary)/0.5)] dark:shadow-[0_2px_12px_-4px_hsl(0_0%_100%/0.25),inset_0_1px_0_hsl(0_0%_100%/0.6)]',
         destructive:
-          'bg-destructive text-destructive-foreground hover:bg-destructive/90',
+          'border-destructive/90 bg-destructive text-destructive-foreground hover:bg-destructive/90 border shadow-[0_2px_10px_-3px_hsl(var(--destructive)/0.4),inset_0_1px_0_hsl(0_0%_100%/0.2)] hover:shadow-[0_6px_18px_-6px_hsl(var(--destructive)/0.5)]',
         outline:
-          'border border-input bg-background hover:bg-accent hover:text-accent-foreground',
+          'border-border/85 bg-card/90 text-foreground hover:border-foreground/30 hover:bg-secondary/80 hover:text-foreground border shadow-[0_1px_2px_hsl(0_0%_0%/0.04)]',
         secondary:
-          'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        ghost: 'hover:bg-accent hover:text-accent-foreground',
-        link: 'text-primary underline-offset-4 hover:underline',
+          'border-border/50 bg-secondary/90 text-secondary-foreground hover:border-border hover:bg-secondary border',
+        ghost: 'text-foreground/80 hover:bg-secondary/80 hover:text-foreground',
+        link: 'text-primary underline-offset-4 hover:underline active:scale-100',
       },
       size: {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-9 rounded-md px-3',
-        lg: 'h-11 rounded-md px-8',
-        icon: 'h-10 w-10',
+        default: 'h-10 px-5 py-2',
+        sm: 'h-9 px-4 text-xs',
+        lg: 'h-12 px-7 text-[15px]',
+        icon: 'h-10 w-10 p-0',
       },
     },
     defaultVariants: {

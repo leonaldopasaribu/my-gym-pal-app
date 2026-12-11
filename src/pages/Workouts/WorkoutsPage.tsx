@@ -145,7 +145,7 @@ export default function Workouts() {
           ].map((s) => (
             <div
               key={s.label}
-              className="border-border/60 bg-secondary/30 space-y-1 rounded-xl border p-4"
+              className="surface border-border/60 space-y-1 rounded-2xl border p-4"
             >
               <div className="text-muted-foreground font-mono text-[10px] tracking-widest uppercase">
                 {s.label}
@@ -163,7 +163,7 @@ export default function Workouts() {
               placeholder="Search exercises…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="border-border/60 bg-secondary/40 h-10 pl-9 text-sm"
+              className="border-border/60 bg-card h-10 pl-9 text-sm"
             />
             {search && (
               <button
@@ -185,7 +185,7 @@ export default function Workouts() {
                 'rounded-full border px-3 py-1.5 text-xs font-medium transition-all',
                 !muscleFilter
                   ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border/60 bg-secondary/40 text-muted-foreground hover:border-primary/50'
+                  : 'border-border/60 bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground'
               )}
             >
               All
@@ -199,7 +199,7 @@ export default function Workouts() {
                   'rounded-full border px-3 py-1.5 text-xs font-medium transition-all',
                   muscleFilter === mg
                     ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border/60 bg-secondary/40 text-muted-foreground hover:border-primary/50'
+                    : 'border-border/60 bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground'
                 )}
               >
                 {mg}
@@ -222,8 +222,8 @@ export default function Workouts() {
               <div key={i} className="space-y-2">
                 <Skeleton className="h-4 w-48" />
                 <div className="space-y-2 pl-1">
-                  <Skeleton className="h-20 w-full rounded-xl" />
-                  <Skeleton className="h-20 w-full rounded-xl" />
+                  <Skeleton className="h-20 w-full rounded-2xl" />
+                  <Skeleton className="h-20 w-full rounded-2xl" />
                 </div>
               </div>
             ))}
@@ -291,7 +291,7 @@ export default function Workouts() {
                       return (
                         <div
                           key={w.id}
-                          className="border-border/60 bg-secondary/30 hover:border-border/80 rounded-xl border p-4 transition-colors"
+                          className="surface border-border/60 hover:border-border rounded-2xl border p-4 transition-colors"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0 flex-1">
@@ -400,7 +400,7 @@ export default function Workouts() {
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
       >
-        <AlertDialogContent className="w-[calc(100%-2rem)] rounded-lg sm:w-full sm:max-w-md">
+        <AlertDialogContent className="w-[calc(100%-2rem)] rounded-2xl sm:w-full sm:max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this session?</AlertDialogTitle>
             <AlertDialogDescription asChild>
@@ -430,10 +430,7 @@ export default function Workouts() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
+            <AlertDialogAction variant="destructive" onClick={confirmDelete}>
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

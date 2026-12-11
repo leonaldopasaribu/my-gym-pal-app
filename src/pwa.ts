@@ -15,7 +15,7 @@ export function setupPWA() {
     },
 
     onOfflineReady() {
-      toast.success('Ready to use offline 💪');
+      toast.success('Ready to use offline');
     },
   });
 }

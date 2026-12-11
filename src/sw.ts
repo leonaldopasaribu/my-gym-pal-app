@@ -107,8 +107,8 @@ function scheduleNext(hour: number, minute: number) {
   notifTimeout = setTimeout(() => {
     self.registration.showNotification('MyGymPal 💪', {
       body: "Don't forget to log your workout today! Your streak awaits. 🔥",
-      icon: '/pwa-192.png',
-      badge: '/favicon.ico',
+      icon: '/pwa-192.png?v=3',
+      badge: '/favicon.ico?v=2',
       tag: 'workout-reminder',
       renotify: true,
       requireInteraction: false,
@@ -148,7 +148,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || 'MyGymPal', {
       body: data.body,
-      icon: '/pwa-192.png',
+      icon: '/pwa-192.png?v=3',
       tag: 'push-notification',
       data: { url: data.url || '/' },
     } as NotificationOptions)

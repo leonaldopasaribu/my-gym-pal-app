@@ -174,7 +174,9 @@ function ExerciseForm({
           </div>
           <DrawerFooter className="pt-2">
             <DrawerClose asChild>
-              <Button variant="outline">Cancel</Button>
+              <Button size="lg" variant="outline">
+                Cancel
+              </Button>
             </DrawerClose>
           </DrawerFooter>
         </>
@@ -227,11 +229,7 @@ function ExerciseForm({
           </div>
 
           <DrawerFooter className="pt-2">
-            <Button
-              onClick={handleSave}
-              className="font-semibold"
-              disabled={isSaving}
-            >
+            <Button size="lg" onClick={handleSave} disabled={isSaving}>
               {isSaving ? (
                 <Loading
                   size="sm"
@@ -245,7 +243,7 @@ function ExerciseForm({
               )}
             </Button>
             <DrawerClose asChild>
-              <Button variant="outline" disabled={isSaving}>
+              <Button size="lg" variant="outline" disabled={isSaving}>
                 Cancel
               </Button>
             </DrawerClose>

@@ -3,12 +3,20 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useWorkouts } from '@/lib/gym-store';
 import { Shield } from 'lucide-react';
+import { RankBadgeIcon, type RankTierId } from './RankBadgeIcon';
 
-const TIERS = [
+interface RankTier {
+  id: RankTierId;
+  label: string;
+  min: number;
+  max: number;
+  description: string;
+}
+
+const TIERS: readonly RankTier[] = [
   {
     id: 'noob',
     label: 'Noob',
-    emoji: '🐣',
     min: 0,
     max: 11,
     description: 'Every legend starts with an empty bar. Welcome to the floor.',
@@ -16,7 +24,6 @@ const TIERS = [
   {
     id: 'grinder',
     label: 'Grinder',
-    emoji: '🧱',
     min: 12,
     max: 31,
     description: 'Building the foundation. The habit is officially forming.',
@@ -24,7 +31,6 @@ const TIERS = [
   {
     id: 'gymrat',
     label: 'Gymrat',
-    emoji: '🐀',
     min: 32,
     max: 59,
     description: "You're showing up consistently. The gym feels like home.",
@@ -32,7 +38,6 @@ const TIERS = [
   {
     id: 'iron',
     label: 'Iron',
-    emoji: '💪',
     min: 60,
     max: 99,
     description: 'Molded by the iron. Consistency is your superpower.',
@@ -40,7 +45,6 @@ const TIERS = [
   {
     id: 'veteran',
     label: 'Veteran',
-    emoji: '🎖️',
     min: 100,
     max: 169,
     description: 'Crossing into serious territory. Most quit before this.',
@@ -48,7 +52,6 @@ const TIERS = [
   {
     id: 'beast',
     label: 'Beast',
-    emoji: '👹',
     min: 170,
     max: 249,
     description: "Pure intensity. Heavy weights don't scare you anymore.",
@@ -56,7 +59,6 @@ const TIERS = [
   {
     id: 'savage',
     label: 'Savage',
-    emoji: '⚡',
     min: 250,
     max: 499,
     description: 'Relentless. You make time for the gym.',
@@ -64,7 +66,6 @@ const TIERS = [
   {
     id: 'alpha',
     label: 'Alpha',
-    emoji: '🦍',
     min: 500,
     max: 649,
     description: 'Silverback status. Total dominance on the floor.',
@@ -72,7 +73,6 @@ const TIERS = [
   {
     id: 'legend',
     label: 'Legend',
-    emoji: '🔱',
     min: 650,
     max: 849,
     description: 'Your dedication inspires the whole floor.',
@@ -80,7 +80,6 @@ const TIERS = [
   {
     id: 'goat',
     label: 'GOAT',
-    emoji: '🐐',
     min: 850,
     max: 999,
     description: 'Greatest Of All Time. Master of the discipline.',
@@ -88,12 +87,11 @@ const TIERS = [
   {
     id: 'olympia',
     label: 'Olympian',
-    emoji: '🏆',
     min: 1000,
     max: Infinity,
     description: 'The ultimate peak. Pantheon of gods.',
   },
-] as const;
+];
 
 function getTier(n: number) {
   return TIERS.find((t) => n >= t.min && n <= t.max)!;
@@ -173,10 +171,18 @@ export function LevelCard() {
         <div className="flex items-start gap-5">
           {/* Badge */}
           <div className="relative shrink-0">
-            <div className="from-primary/20 to-secondary border-primary/30 flex h-16 w-16 items-center justify-center rounded-2xl border bg-linear-to-br">
-              <span className="text-3xl leading-none select-none">
-                {tier.emoji}
-              </span>
+            <div
+              className={[
+                'from-primary/15 to-secondary border-primary/25 flex h-16 w-16 items-center justify-center rounded-2xl border bg-linear-to-br transition-all',
+                activeIdx >= 8
+                  ? 'ring-primary/25 ring-offset-background ring-2 ring-offset-2'
+                  : '',
+              ].join(' ')}
+            >
+              <RankBadgeIcon
+                tierId={tier.id}
+                className="h-11 w-11 drop-shadow-xs"
+              />
             </div>
             <div className="border-border bg-background text-foreground absolute -right-1 -bottom-2 rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold">
               {nextTier ? `${progress}%` : 'MAX'}
@@ -206,10 +212,19 @@ export function LevelCard() {
         {/* Progress bar */}
         <div className="mt-5">
           <div className="mb-2 flex items-end justify-between">
-            <span className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
-              {nextTier
-                ? `Next: ${nextTier.emoji} ${nextTier.label}`
-                : 'Max Rank Achieved'}
+            <span className="text-muted-foreground inline-flex items-center gap-1.5 text-[10px] font-medium tracking-wider uppercase">
+              {nextTier ? (
+                <>
+                  <span>Next:</span>
+                  <RankBadgeIcon
+                    tierId={nextTier.id}
+                    className="h-4 w-4 shrink-0"
+                  />
+                  <span>{nextTier.label}</span>
+                </>
+              ) : (
+                'Max Rank Achieved'
+              )}
             </span>
             {nextTier && (
               <span className="text-foreground/80 font-mono text-[10px] font-medium">
@@ -269,9 +284,12 @@ export function LevelCard() {
                           : 'border-border/25 bg-secondary/20 opacity-30',
                     ].join(' ')}
                   >
-                    <span className={isActive ? 'text-xl' : 'text-lg'}>
-                      {t.emoji}
-                    </span>
+                    <RankBadgeIcon
+                      tierId={t.id}
+                      className={
+                        isActive ? 'h-9 w-9 drop-shadow-xs' : 'h-7 w-7'
+                      }
+                    />
                   </div>
 
                   {/* Nama rank */}

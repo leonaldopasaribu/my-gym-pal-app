@@ -2,20 +2,12 @@ import { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Input } from '@/components/ui/input';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogTrigger,
-} from '@/components/ui/dialog';
 import { useWorkouts, useRestDays, useExercises } from '@/lib/gym-store';
-import { Flame, Activity, Moon, Plus, X } from 'lucide-react';
+import { Activity, Flame, Moon } from 'lucide-react';
 import { toast } from 'sonner';
 import { LevelCard } from './components/LevelCard';
 import { MuscleBalanceCard } from './components/MuscleBalanceCard';
+import { RestDayDialog } from './components/RestDayDialog';
 import { ShareProgressButton } from '@/components/ShareProgressDialog';
 
 function toISODate(d: Date) {
@@ -35,14 +27,14 @@ export function DashboardPage() {
   } = useRestDays();
   const isLoading = isLoadingWorkouts || isLoadingRestDays;
 
-  const [restNote, setRestNote] = useState('');
   const [restOpen, setRestOpen] = useState(false);
   // Captured once per mount so rendering (and the memos below) stay pure.
   const [today] = useState(() => toISODate(new Date()));
-  const todayHasWorkout = useMemo(
-    () => workouts.some((w) => w.date === today),
-    [workouts, today]
+  const workoutDates = useMemo(
+    () => new Set(workouts.map((w) => w.date)),
+    [workouts]
   );
+  const todayHasWorkout = workoutDates.has(today);
   const todayIsRest = useMemo(
     () => restDays.some((r) => r.date === today),
     [restDays, today]
@@ -88,25 +80,38 @@ export function DashboardPage() {
 
   const maxCount = Math.max(1, ...days.map((d) => d.count));
 
-  const handleMarkRest = async () => {
+  const handleSaveRest = async (
+    dateIso: string,
+    note?: string,
+    options?: { isUpdate: boolean; isFuture: boolean }
+  ) => {
     try {
-      // Example: await addRestDay(new Date('2026-07-28'), restNote.trim() || undefined);
-      await addRestDay(new Date(today), restNote.trim() || undefined);
-
-      setRestNote(restNote.trim() || '');
-      setRestOpen(false);
-
-      toast.success('Rest day logged. Recovery is part of progress 💪');
+      await addRestDay(dateIso, note);
+      if (options?.isUpdate) {
+        toast.success('Rest day updated');
+      } else if (options?.isFuture) {
+        toast.success('Rest day scheduled');
+      } else {
+        toast.success('Rest day logged. Recovery is part of progress.');
+      }
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : 'Failed to save rest day.'
       );
+      throw error;
     }
   };
 
-  const handleUnmarkRest = async () => {
-    await removeRestDay(today);
-    toast.success('Rest day removed');
+  const handleRemoveRest = async (dateIso: string) => {
+    try {
+      await removeRestDay(dateIso);
+      toast.success('Rest day removed');
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'Failed to remove rest day.'
+      );
+      throw error;
+    }
   };
 
   if (isLoading) {
@@ -154,81 +159,57 @@ export function DashboardPage() {
         </p>
 
         {/* Today action */}
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          {todayIsRest ? (
+        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2.5">
+          {todayHasWorkout && !todayIsRest ? (
             <>
-              <div className="border-border/60 bg-secondary/40 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs">
-                <Moon className="text-primary h-3.5 w-3.5" />
-                <span className="font-mono tracking-wider uppercase">
-                  Rest day today
-                </span>
-              </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={handleUnmarkRest}
-                className="h-8 gap-1 text-xs"
-              >
-                <X className="h-3.5 w-3.5" /> Undo
-              </Button>
-            </>
-          ) : todayHasWorkout ? (
-            <>
-              <div className="border-border/60 bg-primary/10 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs">
-                <Flame className="text-primary h-3.5 w-3.5" />
-                <span className="font-mono tracking-wider uppercase">
-                  Workout logged today
-                </span>
-              </div>
+              <span className="text-foreground/85 inline-flex items-center gap-2 font-mono text-[11px] font-medium tracking-[0.14em] uppercase">
+                <span
+                  aria-hidden="true"
+                  className="bg-primary h-2 w-2 rounded-full"
+                />
+                Workout logged today
+              </span>
               <ShareProgressButton
                 date={today}
                 workouts={workouts}
                 exercises={exercises}
                 streak={streak}
-                className="h-8 gap-1.5 text-xs"
               />
             </>
+          ) : todayIsRest ? (
+            <>
+              <span className="text-muted-foreground inline-flex items-center gap-2 font-mono text-[11px] font-medium tracking-[0.14em] uppercase">
+                <Moon className="text-primary h-3.5 w-3.5" aria-hidden="true" />
+                Rest day today
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setRestOpen(true)}
+              >
+                <Moon className="h-3.5 w-3.5" /> Log Rest Day
+              </Button>
+            </>
           ) : (
-            <Dialog open={restOpen} onOpenChange={setRestOpen}>
-              <DialogTrigger asChild>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-8 gap-1.5 text-xs"
-                >
-                  <Moon className="h-3.5 w-3.5" /> Mark today as rest day
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="w-[calc(100%-2rem)] rounded-lg sm:w-full sm:max-w-md">
-                <DialogHeader>
-                  <DialogTitle className="flex items-center gap-2">
-                    <Moon className="text-primary h-4 w-4" /> Log rest day
-                  </DialogTitle>
-                </DialogHeader>
-                <div className="space-y-3 py-2">
-                  <p className="text-muted-foreground text-sm">
-                    Rest days keep your streak alive. Add an optional note for
-                    your history.
-                  </p>
-                  <Input
-                    placeholder="e.g. recovery, sore legs, deload..."
-                    value={restNote}
-                    onChange={(e) => setRestNote(e.target.value)}
-                    maxLength={120}
-                  />
-                </div>
-                <DialogFooter>
-                  <Button variant="ghost" onClick={() => setRestOpen(false)}>
-                    Cancel
-                  </Button>
-                  <Button onClick={handleMarkRest} className="gap-1.5">
-                    <Plus className="h-4 w-4" /> Log rest day
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setRestOpen(true)}
+            >
+              <Moon className="h-3.5 w-3.5" /> Log Rest Day
+            </Button>
           )}
         </div>
+
+        <RestDayDialog
+          open={restOpen}
+          onOpenChange={setRestOpen}
+          today={today}
+          restDays={restDays}
+          workoutDates={workoutDates}
+          onSave={handleSaveRest}
+          onRemove={handleRemoveRest}
+        />
       </Card>
 
       <LevelCard />

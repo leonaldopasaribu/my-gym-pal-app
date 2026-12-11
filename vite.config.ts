@@ -28,23 +28,28 @@ export default defineConfig(({ mode }) => ({
         enabled: false,
         type: 'module',
       },
-      includeAssets: ['apple-touch-icon.png', 'favicon.ico', 'robots.txt'],
+      includeAssets: [
+        'apple-touch-icon.png',
+        'favicon.ico',
+        'favicon.svg',
+        'robots.txt',
+      ],
       manifest: {
         name: 'My Gym Pal',
         short_name: 'My Gym Pal',
         description:
           'Track sets, reps, weight & progressive overload. Crush PRs.',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
+        theme_color: '#0e0e0e',
+        background_color: '#0e0e0e',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
         scope: '/',
         icons: [
-          { src: '/pwa-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/pwa-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/pwa-192.png?v=3', sizes: '192x192', type: 'image/png' },
+          { src: '/pwa-512.png?v=3', sizes: '512x512', type: 'image/png' },
           {
-            src: '/pwa-maskable-512.png',
+            src: '/pwa-maskable-512.png?v=3',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
@@ -59,7 +64,7 @@ export default defineConfig(({ mode }) => ({
   ].filter(Boolean),
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
     dedupe: [
       'react',

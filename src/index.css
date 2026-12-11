@@ -117,55 +117,73 @@
 /* ─── CSS design tokens ───────────────────────────────────────────────────── */
 @layer base {
   :root {
-    /* Light monochrome theme — clean white & black */
-    --background: 0 0% 100%;
-    --foreground: 0 0% 9%;
+    color-scheme: light;
 
-    --card: 0 0% 98%;
-    --card-foreground: 0 0% 9%;
+    /* Light monochrome theme — soft cool canvas with crisp white cards */
+    --background: 240 10% 96.5%;
+    --foreground: 240 10% 10%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 10%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 9%;
+    --popover-foreground: 240 10% 10%;
 
-    --primary: 0 0% 9%;
+    --primary: 240 8% 14%;
     --primary-foreground: 0 0% 98%;
-    --primary-glow: 0 0% 0%;
+    --primary-glow: 240 8% 14%;
 
-    --secondary: 0 0% 96%;
-    --secondary-foreground: 0 0% 14%;
+    --secondary: 240 6% 91.5%;
+    --secondary-foreground: 240 8% 16%;
 
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 45%;
+    --muted: 240 6% 93%;
+    --muted-foreground: 240 5% 41%;
 
-    --accent: 0 0% 14%;
-    --accent-foreground: 0 0% 98%;
+    --accent: 240 6% 91%;
+    --accent-foreground: 240 10% 10%;
 
-    --destructive: 0 62% 52%;
+    --destructive: 0 72% 48%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 0 0% 90%;
-    --input: 0 0% 92%;
-    --ring: 0 0% 20%;
+    --border: 240 6% 84%;
+    --input: 240 6% 83%;
+    --ring: 240 8% 24%;
 
     --radius: 0.75rem;
 
-    --gradient-primary: linear-gradient(135deg, hsl(0 0% 9%), hsl(0 0% 30%));
-    --gradient-accent: linear-gradient(135deg, hsl(0 0% 14%), hsl(0 0% 45%));
-    --gradient-surface: linear-gradient(180deg, hsl(0 0% 98%), hsl(0 0% 100%));
-    --shadow-neon: 0 0 24px -10px hsl(0 0% 0% / 0.12);
-    --shadow-card: 0 8px 30px -12px hsl(0 0% 0% / 0.08);
+    --gradient-primary: linear-gradient(
+      135deg,
+      hsl(240 8% 12%),
+      hsl(240 6% 36%)
+    );
+    --gradient-accent: linear-gradient(
+      135deg,
+      hsl(240 6% 20%),
+      hsl(240 5% 46%)
+    );
+    --gradient-surface: linear-gradient(
+      180deg,
+      hsl(0 0% 100%),
+      hsl(240 8% 99%)
+    );
+    --shadow-neon: 0 6px 20px -8px hsl(240 10% 10% / 0.14);
+    --shadow-card:
+      0 1px 2px hsl(240 10% 10% / 0.04),
+      0 8px 24px -12px hsl(240 10% 10% / 0.08);
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 0 0% 14%;
-    --sidebar-primary: 0 0% 9%;
+    --sidebar-background: 240 10% 97%;
+    --sidebar-foreground: 240 8% 16%;
+    --sidebar-primary: 240 8% 14%;
     --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 0 0% 95%;
-    --sidebar-accent-foreground: 0 0% 14%;
-    --sidebar-border: 0 0% 90%;
-    --sidebar-ring: 0 0% 20%;
+    --sidebar-accent: 240 6% 91%;
+    --sidebar-accent-foreground: 240 10% 10%;
+    --sidebar-border: 240 6% 84%;
+    --sidebar-ring: 240 8% 24%;
   }
 
   .dark {
+    color-scheme: dark;
+
     /* Dark monochrome theme — minimalist black & white */
     --background: 0 0% 6%;
     --foreground: 0 0% 98%;
@@ -217,6 +235,11 @@
 @layer base {
   * {
     @apply border-border;
+  }
+
+  html,
+  body {
+    overscroll-behavior-x: none;
   }
 
   body {
@@ -297,6 +320,7 @@
 
 @utility surface {
   background: var(--gradient-surface);
+  box-shadow: var(--shadow-card);
 }
 
 @media (prefers-reduced-motion: no-preference) {

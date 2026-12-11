@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, X, Minus } from 'lucide-react';
+import { Minus, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,8 +20,10 @@ import {
   useExercises,
   useWorkouts,
   useLastSession,
+  detectNewWeightRecord,
   entryTopWeight,
   entryVolume,
+  type NewWeightRecord,
 } from '@/lib/gym-store';
 import type { WorkoutEntry, WorkoutSet } from '@/lib/gym-types';
 import { toast } from 'sonner';
@@ -32,6 +34,7 @@ import { WorkoutUtil } from '../../lib/workout-util';
 import { DatePicker } from '@/components/Datepicker';
 import { LastSessionCard } from './components/LastSessionCard';
 import { ExercisePicker } from './components/ExercisePicker';
+import { NewRecordModal } from './components/NewRecordModal';
 import RecentSessionCard from './components/RecentSessionCard';
 
 // ─── Main WorkoutLogger ───────────────────────────────────────────────────────
@@ -40,11 +43,13 @@ export function WorkoutLoggerPage() {
   const isMobile = useIsMobile();
   const topRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
+  const recentRef = useRef<HTMLDivElement>(null);
   const [dateOpen, setDateOpen] = useState(false);
   const { exercises, isLoading: isLoadingExercises } = useExercises();
   const {
     workouts,
     addWorkout,
+    getExerciseMaxWeight,
     removeWorkout,
     updateWorkout,
     isLoading: isLoadingWorkouts,
@@ -55,6 +60,7 @@ export function WorkoutLoggerPage() {
   const [sets, setSets] = useState<WorkoutSet[]>([Utils.defaultStrengthSet()]);
   const [editingWorkoutId, setEditingWorkoutId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<WorkoutEntry | null>(null);
+  const [newRecord, setNewRecord] = useState<NewWeightRecord | null>(null);
   const [isSavingWorkout, setIsSavingWorkout] = useState(false);
   const [isDeletingWorkout, setIsDeletingWorkout] = useState(false);
 
@@ -110,7 +116,8 @@ export function WorkoutLoggerPage() {
   };
 
   const resetForm = () => {
-    setSets([isCardio ? Utils.defaultCardioSet() : Utils.defaultStrengthSet()]);
+    setExerciseId('');
+    setSets([Utils.defaultStrengthSet()]);
     setEditingWorkoutId(null);
   };
 
@@ -176,7 +183,12 @@ export function WorkoutLoggerPage() {
     }
 
     setIsSavingWorkout(true);
+    const wasEditing = Boolean(editingWorkoutId);
     try {
+      const previousMaxWeight = !isCardio
+        ? await getExerciseMaxWeight(exerciseId)
+        : null;
+
       if (editingWorkoutId) {
         await updateWorkout(editingWorkoutId, {
           exerciseId,
@@ -184,14 +196,40 @@ export function WorkoutLoggerPage() {
           sets,
           note: undefined,
         });
-        toast.success('Workout updated ✅');
+        toast.success('Workout updated');
       } else {
         await addWorkout({ exerciseId, date, sets, note: undefined });
-        toast.success('Workout saved 💪');
+        toast.success('Workout saved');
       }
+
+      const record =
+        !isCardio && previousMaxWeight !== null
+          ? detectNewWeightRecord({
+              exerciseName: selectedEx?.name ?? 'Exercise',
+              muscleGroup: selectedEx?.muscleGroup,
+              previousMaxWeight,
+              sets,
+            })
+          : null;
+      if (record) {
+        setNewRecord(record);
+      }
+
       resetForm();
-      // Scroll back to the very top after a successful save/update
-      requestAnimationFrame(scrollToTop);
+      if (wasEditing) {
+        setDate(Utils.shiftDays(0));
+        requestAnimationFrame(() => {
+          recentRef.current?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          });
+        });
+      } else {
+        // Scroll back to the very top so the user can immediately pick the next exercise
+        requestAnimationFrame(scrollToTop);
+      }
+    } catch {
+      toast.error('Failed to save workout');
     } finally {
       setIsSavingWorkout(false);
     }
@@ -266,7 +304,7 @@ export function WorkoutLoggerPage() {
         {/* ── Log Form ── */}
         <Card
           ref={formRef}
-          className="surface border-border/60 overflow-hidden p-4 sm:p-6"
+          className="surface border-border/60 scroll-mt-4 overflow-hidden p-4 sm:p-6"
         >
           <div className="space-y-5">
             {/* Exercise Picker */}
@@ -310,7 +348,7 @@ export function WorkoutLoggerPage() {
 
             {/* Date picker */}
             <div className="space-y-2">
-              <Label className="text-sm text-white">Date</Label>
+              <Label className="text-sm">Date</Label>
               <DatePicker
                 value={date}
                 onChange={setDate}
@@ -321,17 +359,28 @@ export function WorkoutLoggerPage() {
             </div>
 
             {/* Sets */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label>{isCardio ? 'Intervals' : 'Sets'}</Label>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Label>{isCardio ? 'Intervals' : 'Sets'}</Label>
+                  <span className="border-border/70 bg-secondary/70 text-muted-foreground inline-flex h-5 min-w-5 items-center justify-center rounded-full border px-1.5 font-mono text-[10px] font-semibold tabular-nums">
+                    {sets.length}
+                  </span>
+                </div>
                 <Button
+                  type="button"
                   size="sm"
-                  variant="ghost"
+                  variant="outline"
                   onClick={addSet}
-                  className="text-primary active:bg-primary/20 h-8 cursor-pointer gap-1 transition-all duration-150 hover:text-black active:scale-95"
+                  className="h-8 gap-1.5 pr-3 pl-2 text-xs"
                 >
-                  <Plus className="h-4 w-4" />
-                  {isCardio ? 'Add Interval' : 'Add Set'}
+                  <span
+                    aria-hidden="true"
+                    className="bg-foreground text-background grid h-4.5 w-4.5 place-items-center rounded-full"
+                  >
+                    <Plus className="h-3 w-3 stroke-[2.75]" />
+                  </span>
+                  <span>{isCardio ? 'Add Interval' : 'Add Set'}</span>
                 </Button>
               </div>
 
@@ -354,7 +403,7 @@ export function WorkoutLoggerPage() {
             <Button
               onClick={save}
               size="lg"
-              className="glow-primary w-full text-base font-semibold"
+              className="glow-primary w-full"
               disabled={isSavingWorkout}
             >
               {isSavingWorkout ? (
@@ -375,7 +424,7 @@ export function WorkoutLoggerPage() {
                 onClick={cancelEdit}
                 size="lg"
                 variant="outline"
-                className="w-full text-base font-semibold"
+                className="w-full"
                 disabled={isSavingWorkout}
               >
                 Cancel
@@ -386,6 +435,7 @@ export function WorkoutLoggerPage() {
 
         {/* ── Recent Sessions ── */}
         <RecentSessionCard
+          ref={recentRef}
           isLoading={isLoadingWorkouts}
           recent={recent}
           exMap={exMap}
@@ -401,7 +451,7 @@ export function WorkoutLoggerPage() {
           if (!open && !isDeletingWorkout) setDeleteTarget(null);
         }}
       >
-        <AlertDialogContent className="w-[calc(100%-2rem)] rounded-lg sm:w-full sm:max-w-md">
+        <AlertDialogContent className="w-[calc(100%-2rem)] rounded-2xl sm:w-full sm:max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this session?</AlertDialogTitle>
             <AlertDialogDescription asChild>
@@ -440,9 +490,9 @@ export function WorkoutLoggerPage() {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
+              variant="destructive"
               onClick={confirmDelete}
               disabled={isDeletingWorkout}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {isDeletingWorkout ? (
                 <Loading
@@ -457,6 +507,9 @@ export function WorkoutLoggerPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* ── New Personal Record celebration modal ── */}
+      <NewRecordModal record={newRecord} onClose={() => setNewRecord(null)} />
     </div>
   );
 }
@@ -600,14 +653,15 @@ function Stepper({
   min?: number;
   decimal?: boolean;
 }) {
-  const dec = () => onChange(Math.max(min, +(value - step).toFixed(2)));
-  const inc = () => onChange(+(value + step).toFixed(2));
-
-  const [text, setText] = useState<string>(String(value));
-  useEffect(() => {
-    if (Number(text) !== value) setText(String(value));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+  const [draft, setDraft] = useState<string | null>(null);
+  const dec = () => {
+    setDraft(null);
+    onChange(Math.max(min, +(value - step).toFixed(2)));
+  };
+  const inc = () => {
+    setDraft(null);
+    onChange(+(value + step).toFixed(2));
+  };
 
   return (
     <div className="min-w-0 space-y-1">
@@ -620,7 +674,7 @@ function Stepper({
           size="icon"
           variant="outline"
           onClick={dec}
-          className="border-border/60 hover:border-primary/50 hover:bg-primary/15 hover:text-primary h-11 w-11 shrink-0"
+          className="border-border/60 hover:border-primary/50 hover:bg-primary/15 hover:text-primary h-11 w-11 shrink-0 rounded-xl"
           aria-label={`Decrease ${label}`}
         >
           <Minus className="h-4 w-4" />
@@ -630,11 +684,11 @@ function Stepper({
           inputMode={decimal ? 'decimal' : 'numeric'}
           min={min}
           step={step}
-          value={text}
+          value={draft ?? String(value)}
           onFocus={(e) => e.target.select()}
           onChange={(e) => {
             const raw = e.target.value;
-            setText(raw);
+            setDraft(raw);
             if (raw === '' || raw === '-') {
               onChange(min);
               return;
@@ -642,7 +696,7 @@ function Stepper({
             const n = Number(raw);
             if (!Number.isNaN(n)) onChange(n);
           }}
-          onBlur={() => setText(String(value))}
+          onBlur={() => setDraft(null)}
           className={cn(
             'h-11 px-1 text-center font-mono text-sm font-semibold',
             'w-full min-w-0',
@@ -656,7 +710,7 @@ function Stepper({
           size="icon"
           variant="outline"
           onClick={inc}
-          className="border-border/60 hover:border-primary/50 hover:bg-primary/15 hover:text-primary h-11 w-11 shrink-0"
+          className="border-border/60 hover:border-primary/50 hover:bg-primary/15 hover:text-primary h-11 w-11 shrink-0 rounded-xl"
           aria-label={`Increase ${label}`}
         >
           <Plus className="h-4 w-4" />
@@ -683,15 +737,16 @@ function RowStepper({
   min?: number;
   decimal?: boolean;
 }) {
-  const [text, setText] = useState(String(value));
+  const [draft, setDraft] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (Number(text) !== value) setText(String(value));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
-
-  const dec = () => onChange(Math.max(min, +(value - step).toFixed(2)));
-  const inc = () => onChange(+(value + step).toFixed(2));
+  const dec = () => {
+    setDraft(null);
+    onChange(Math.max(min, +(value - step).toFixed(2)));
+  };
+  const inc = () => {
+    setDraft(null);
+    onChange(+(value + step).toFixed(2));
+  };
 
   return (
     <div className="flex items-center justify-between gap-4 py-2.5">
@@ -714,11 +769,11 @@ function RowStepper({
           inputMode={decimal ? 'decimal' : 'numeric'}
           min={min}
           step={step}
-          value={text}
+          value={draft ?? String(value)}
           onFocus={(e) => e.target.select()}
           onChange={(e) => {
             const raw = e.target.value;
-            setText(raw);
+            setDraft(raw);
             if (raw === '' || raw === '-') {
               onChange(min);
               return;
@@ -726,7 +781,7 @@ function RowStepper({
             const n = Number(raw);
             if (!Number.isNaN(n)) onChange(n);
           }}
-          onBlur={() => setText(String(value))}
+          onBlur={() => setDraft(null)}
           className={cn(
             'border-border/60 h-11 w-20 rounded-none border-0 border-r text-center font-mono text-sm font-semibold focus-visible:ring-0 focus-visible:ring-offset-0',
             '[appearance:textfield]',

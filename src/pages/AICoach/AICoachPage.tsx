@@ -1,33 +1,49 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Bot,
-  Send,
+  Activity,
   AlertTriangle,
-  TrendingUp,
+  ArrowUp,
+  Calendar,
+  Check,
+  Copy,
+  Flame,
   Lightbulb,
+  RotateCcw,
+  Sparkles,
+  Target,
+  TrendingUp,
   Zap,
-  X,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
   useExercises,
   useWorkouts,
   useRestDays,
+  useUserProfile,
   epley1RM,
   entryTopWeight,
   entryVolume,
   entryTotalDistance,
   entryTotalDuration,
 } from '@/lib/gym-store';
+import {
+  calculateAge,
+  calculateBmi,
+  formatFitnessGoalLabel,
+  formatGenderLabel,
+  type UserProfile,
+} from '@/lib/body-metrics';
 import { WorkoutUtil } from '@/lib/workout-util';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
+import { CoachMessageContent } from './components/CoachMessageContent';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface Message {
+  id: string;
   role: 'user' | 'assistant';
   content: string;
   tag?: 'plateau' | 'good' | 'plan' | 'info';
@@ -35,10 +51,6 @@ interface Message {
 
 // ─── Plateau Detection Helpers ────────────────────────────────────────────────
 
-/**
- * Simple linear regression — returns slope (units per index).
- * Positive = improving, negative = declining, ~0 = flat/plateau.
- */
 function linearRegressionSlope(values: number[]): number {
   const n = values.length;
   if (n < 2) return 0;
@@ -53,9 +65,6 @@ function linearRegressionSlope(values: number[]): number {
   return den === 0 ? 0 : num / den;
 }
 
-/**
- * Filter sessions within the last N days.
- */
 function withinDays<T extends { date: string }>(
   sessions: T[],
   days: number
@@ -66,50 +75,36 @@ function withinDays<T extends { date: string }>(
   return sessions.filter((s) => s.date >= cutoffStr);
 }
 
-/**
- * Strength plateau detection.
- *
- * Rules:
- * - Need at least 4 sessions within the last 21 days (3 weeks)
- * - Uses best e1RM per session (not raw top weight)
- * - Plateau = e1RM slope < +0.3 kg per session AND no single session
- *   achieved a new all-time e1RM in the window
- *
- * Returns { plateau: boolean; reason: string }
- */
 function detectStrengthPlateau(
   sessions: ReturnType<typeof useWorkouts>['workouts']
 ): { plateau: boolean; reason: string } {
   const recent = withinDays(sessions, 21)
     .slice()
-    .sort((a, b) => a.date.localeCompare(b.date)) // oldest → newest
-    .slice(-8); // cap at last 8 sessions
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(-8);
 
   if (recent.length < 4)
     return {
       plateau: false,
-      reason: 'not enough data (need ≥4 sessions / 21 days)',
+      reason: 'not enough data (need >=4 sessions / 21 days)',
     };
 
-  // Best e1RM per session
   const e1RMs = recent.map((s) =>
     s.sets.reduce((m, set) => Math.max(m, epley1RM(set.weight, set.reps)), 0)
   );
 
   const slope = linearRegressionSlope(e1RMs);
 
-  // Check if there's a new all-time e1RM in this window vs the overall history
   const overallBestE1RM = sessions
     .filter((s) => !recent.includes(s))
     .flatMap((s) => s.sets.map((set) => epley1RM(set.weight, set.reps)))
     .reduce((m, v) => Math.max(m, v), 0);
 
   const windowBestE1RM = Math.max(...e1RMs);
-  const hasNewPR = windowBestE1RM > overallBestE1RM * 1.005; // 0.5% buffer for rounding
+  const hasNewPR = windowBestE1RM > overallBestE1RM * 1.005;
 
   if (hasNewPR) return { plateau: false, reason: 'new PR achieved in window' };
 
-  // Coefficient of variation — if values are very flat relative to their mean
   const mean = e1RMs.reduce((a, b) => a + b, 0) / e1RMs.length;
   const cv =
     mean > 0
@@ -118,26 +113,14 @@ function detectStrengthPlateau(
         ) / mean
       : 0;
 
-  // Plateau if: slope is low AND values are flat (CV < 3%)
   const plateau = slope < 0.3 && cv < 0.03;
   const reason = plateau
-    ? `e1RM slope=${slope.toFixed(2)} kg/session, CV=${(cv * 100).toFixed(1)}%`
-    : `slope=${slope.toFixed(2)} kg/session (progressing)`;
+    ? `e1RM flat across last ${recent.length} sessions`
+    : 'e1RM progressing';
 
   return { plateau, reason };
 }
 
-/**
- * Cardio plateau detection.
- *
- * Rules:
- * - Need at least 3 sessions within the last 21 days
- * - Prefers pace (min/km) trend if distance is available; falls back to duration trend
- * - Plateau = pace slope < 0.005 min/km improvement per session
- *   OR duration slope < 1 min/session (if no distance data)
- *
- * Lower pace = faster = better, so we negate pace values for the slope.
- */
 function detectCardioPlateau(
   sessions: ReturnType<typeof useWorkouts>['workouts']
 ): { plateau: boolean; reason: string } {
@@ -149,40 +132,37 @@ function detectCardioPlateau(
   if (recent.length < 3)
     return {
       plateau: false,
-      reason: 'not enough data (need ≥3 sessions / 21 days)',
+      reason: 'not enough data (need >=3 sessions / 21 days)',
     };
 
-  // Try pace-based detection
   const paceData = recent
     .map((s) => {
       const dur = entryTotalDuration(s);
       const dist = entryTotalDistance(s);
-      if (dist > 0.1 && dur > 0) return dur / dist; // min/km, lower = faster
+      if (dist > 0.1 && dur > 0) return dur / dist;
       return null;
     })
     .filter((v): v is number => v !== null);
 
   if (paceData.length >= 3) {
-    // Negate so "improvement" = positive slope
     const slope = linearRegressionSlope(paceData.map((v) => -v));
-    const plateau = slope < 0.005; // less than 0.005 min/km improvement per session
+    const plateau = slope < 0.005;
     return {
       plateau,
       reason: plateau
-        ? `pace slope=${slope.toFixed(4)} min/km/session (flat)`
-        : `pace improving at ${slope.toFixed(4)} min/km/session`,
+        ? `pace steady across last ${paceData.length} sessions`
+        : 'pace improving',
     };
   }
 
-  // Fallback: duration trend
   const durations = recent.map(entryTotalDuration);
   const slope = linearRegressionSlope(durations);
-  const plateau = slope < 1; // less than 1 min improvement per session
+  const plateau = slope < 1;
   return {
     plateau,
     reason: plateau
-      ? `duration slope=${slope.toFixed(2)} min/session (flat)`
-      : `duration growing at ${slope.toFixed(2)} min/session`,
+      ? `duration steady across last ${durations.length} sessions`
+      : 'duration increasing',
   };
 }
 
@@ -197,18 +177,20 @@ function detectTag(text: string): Message['tag'] {
   )
     return 'plateau';
   if (
+    lower.includes('program') ||
+    lower.includes('plan') ||
+    lower.includes('minggu') ||
+    lower.includes('interval')
+  )
+    return 'plan';
+  if (
     lower.includes('bagus') ||
     lower.includes('great') ||
     lower.includes('progress') ||
-    lower.includes('naik')
+    lower.includes('naik') ||
+    lower.includes('solid')
   )
     return 'good';
-  if (
-    lower.includes('program') ||
-    lower.includes('plan') ||
-    lower.includes('minggu')
-  )
-    return 'plan';
   return 'info';
 }
 
@@ -218,26 +200,62 @@ function toISODate(d: Date) {
   return x.toISOString().slice(0, 10);
 }
 
+function calculateStreak(
+  workouts: ReturnType<typeof useWorkouts>['workouts'],
+  restDays: ReturnType<typeof useRestDays>['restDays']
+): number {
+  const activeDateSet = new Set([
+    ...workouts.map((w) => w.date),
+    ...restDays.map((r) => r.date),
+  ]);
+  let streak = 0;
+  const cursor = new Date();
+  if (!activeDateSet.has(toISODate(cursor))) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  while (activeDateSet.has(toISODate(cursor))) {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
 // ─── Context Builder ──────────────────────────────────────────────────────────
 
 function buildCoachingContext(
   exercises: ReturnType<typeof useExercises>['exercises'],
   workouts: ReturnType<typeof useWorkouts>['workouts'],
-  restDays: ReturnType<typeof useRestDays>['restDays']
+  restDays: ReturnType<typeof useRestDays>['restDays'],
+  profile: UserProfile | null
 ): string {
-  if (exercises.length === 0) return 'User belum punya exercise data.';
+  const profileParts: string[] = [];
+  const genderLabel = formatGenderLabel(profile?.gender ?? null);
+  const age = calculateAge(profile?.birthDate ?? null);
+  const bmi = calculateBmi(
+    profile?.heightCm ?? null,
+    profile?.weightKg ?? null
+  );
+  const goalLabel = formatFitnessGoalLabel(profile?.fitnessGoal ?? null);
 
-  const workoutDateSet = new Set(workouts.map((w) => w.date));
-  const restDateSet = new Set(restDays.map((r) => r.date));
-  const activeDateSet = new Set([...workoutDateSet, ...restDateSet]);
-  let streak = 0;
-  const cursor = new Date();
-  if (!activeDateSet.has(toISODate(cursor)))
-    cursor.setDate(cursor.getDate() - 1);
-  while (activeDateSet.has(toISODate(cursor))) {
-    streak++;
-    cursor.setDate(cursor.getDate() - 1);
+  if (genderLabel) profileParts.push(`Gender: ${genderLabel}`);
+  if (age !== null) profileParts.push(`Umur: ${age} thn`);
+  if (profile?.heightCm != null)
+    profileParts.push(`Tinggi: ${profile.heightCm} cm`);
+  if (profile?.weightKg != null)
+    profileParts.push(`Berat: ${profile.weightKg} kg`);
+  if (bmi) profileParts.push(`BMI: ${bmi.value.toFixed(1)} (${bmi.label})`);
+  if (goalLabel) profileParts.push(`Goal: ${goalLabel}`);
+
+  const profileSection =
+    profileParts.length > 0
+      ? `=== PROFIL TUBUH USER ===\n${profileParts.join(' | ')}\n\n`
+      : '';
+
+  if (exercises.length === 0) {
+    return `${profileSection}User belum punya exercise data.`.trim();
   }
+
+  const streak = calculateStreak(workouts, restDays);
 
   const thirtyAgo = new Date();
   thirtyAgo.setDate(thirtyAgo.getDate() - 30);
@@ -297,54 +315,76 @@ function buildCoachingContext(
       ? `Cardio 7 hari: ${cardioNow.length} sesi, ${totalCardioMin}min${totalCardioDist > 0 ? `, ${totalCardioDist.toFixed(1)}km` : ''}`
       : 'Cardio 7 hari: tidak ada sesi';
 
-  // Per-exercise summaries with improved plateau detection
-  const summaries = exercises.map((ex) => {
-    const sessions = workouts
-      .filter((w) => w.exerciseId === ex.id)
-      .sort((a, b) => b.date.localeCompare(a.date));
+  const exerciseEntries = exercises
+    .map((ex) => {
+      const sessions = workouts
+        .filter((w) => w.exerciseId === ex.id)
+        .sort((a, b) => b.date.localeCompare(a.date));
 
-    if (sessions.length === 0)
-      return `${ex.name} (${ex.muscleGroup}): belum ada sesi`;
+      if (sessions.length === 0) {
+        return {
+          lastDate: '',
+          plateau: false,
+          line: `${ex.name} (${ex.muscleGroup}): belum ada sesi`,
+        };
+      }
 
-    const isCardio = WorkoutUtil.isCardioGroup(ex.muscleGroup);
+      const lastDate = sessions[0].date;
+      const isCardio = WorkoutUtil.isCardioGroup(ex.muscleGroup);
 
-    if (isCardio) {
-      const { plateau, reason } = detectCardioPlateau(sessions);
+      if (isCardio) {
+        const { plateau, reason } = detectCardioPlateau(sessions);
+        const recent = sessions
+          .slice(0, 3)
+          .map((s) => {
+            const dur = entryTotalDuration(s);
+            const dist = entryTotalDistance(s);
+            const pace = dist > 0 ? WorkoutUtil.formatPace(dur, dist) : null;
+            return `${s.date}: ${dur}min${dist > 0 ? ` ${dist}km` : ''}${pace ? ` @${pace}` : ''}`;
+          })
+          .join(' | ');
+
+        return {
+          lastDate,
+          plateau,
+          line: `${ex.name} (${ex.muscleGroup}): ${plateau ? `PLATEAU (${reason})` : 'progressing'} | Recent: ${recent}`,
+        };
+      }
+
+      const { plateau, reason } = detectStrengthPlateau(sessions);
+      const maxE1RM = sessions.reduce((max, s) => {
+        const e = s.sets.reduce(
+          (m, set) => Math.max(m, epley1RM(set.weight, set.reps)),
+          0
+        );
+        return Math.max(max, e);
+      }, 0);
 
       const recent = sessions
         .slice(0, 3)
-        .map((s) => {
-          const dur = entryTotalDuration(s);
-          const dist = entryTotalDistance(s);
-          const pace = dist > 0 ? WorkoutUtil.formatPace(dur, dist) : null;
-          return `${s.date}: ${dur}min${dist > 0 ? ` ${dist}km` : ''}${pace ? ` @${pace}` : ''}`;
-        })
+        .map(
+          (s) =>
+            `${s.date}: ${entryTopWeight(s)}kg x ${s.sets.reduce((m, set) => m + set.reps, 0)}reps (e1RM ~${s.sets.reduce((m, set) => Math.max(m, epley1RM(set.weight, set.reps)), 0).toFixed(1)}kg)`
+        )
         .join(' | ');
 
-      return `${ex.name} (${ex.muscleGroup}): ${plateau ? `⚠️ PLATEAU (${reason}) ` : '✅ progressing '}Recent → ${recent}`;
-    }
+      return {
+        lastDate,
+        plateau,
+        line: `${ex.name} (${ex.muscleGroup}): best e1RM ~${maxE1RM.toFixed(1)}kg | ${plateau ? `PLATEAU (${reason})` : 'progressing'} | Recent: ${recent}`,
+      };
+    })
+    .filter((entry) => entry.lastDate !== '')
+    .sort((a, b) => {
+      if (a.plateau !== b.plateau) return a.plateau ? -1 : 1;
+      return b.lastDate.localeCompare(a.lastDate);
+    });
 
-    // Strength
-    const { plateau, reason } = detectStrengthPlateau(sessions);
-
-    const maxE1RM = sessions.reduce((max, s) => {
-      const e = s.sets.reduce(
-        (m, set) => Math.max(m, epley1RM(set.weight, set.reps)),
-        0
-      );
-      return Math.max(max, e);
-    }, 0);
-
-    const recent = sessions
-      .slice(0, 3)
-      .map(
-        (s) =>
-          `${s.date}: ${entryTopWeight(s)}kg×${s.sets.reduce((m, set) => m + set.reps, 0)}reps (e1RM ~${s.sets.reduce((m, set) => Math.max(m, epley1RM(set.weight, set.reps)), 0).toFixed(1)}kg)`
-      )
-      .join(' | ');
-
-    return `${ex.name} (${ex.muscleGroup}): all-time e1RM ~${maxE1RM.toFixed(1)}kg${plateau ? ` ⚠️ PLATEAU (${reason})` : ' ✅ progressing'}. Recent → ${recent}`;
-  });
+  const activeSummaries = exerciseEntries.slice(0, 14).map((e) => e.line);
+  const olderCount = Math.max(
+    0,
+    exerciseEntries.length - activeSummaries.length
+  );
 
   const latestRest = restDays
     .slice()
@@ -354,18 +394,16 @@ function buildCoachingContext(
     : 'belum ada rest day tercatat';
 
   return `
-=== DATA LATIHAN USER ===
-Streak: ${streak} hari (workout/rest) | Sesi 30 hari: ${sessions30} | Rest 30 hari: ${restCount30}
-Strength volume minggu ini: ${volNow.toLocaleString()}kg (${delta !== '—' ? delta + ' vs minggu lalu' : 'no prev data'})
+${profileSection}=== DATA LATIHAN USER ===
+Streak: ${streak} hari | Sesi 30 hari: ${sessions30} | Rest 30 hari: ${restCount30}
+Strength volume minggu ini: ${volNow.toLocaleString()}kg (${delta !== '—' ? delta + ' vs minggu lalu' : 'belum ada pembanding'})
 ${cardioSummary}
 Last rest day: ${restInsight}
 
-=== PER EXERCISE (plateau = e1RM regression < 0.3kg/session over 21d for strength, min 4 sessions; pace regression < 0.005 min/km/session over 21d for cardio, min 3 sessions) ===
-${summaries.join('\n')}
+=== EXERCISE AKTIF TERBARU${olderCount > 0 ? ` (+${olderCount} exercise lama tidak ditampilkan)` : ''} ===
+${activeSummaries.length > 0 ? activeSummaries.join('\n') : 'Belum ada sesi latihan tercatat.'}
 `.trim();
 }
-
-// ─── Plateau Counter (for greeting message) ───────────────────────────────────
 
 function countPlateaus(
   exercises: ReturnType<typeof useExercises>['exercises'],
@@ -384,36 +422,59 @@ function countPlateaus(
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const QUICK_PROMPTS = [
-  'Analisis progress aku secara keseluruhan',
-  'Exercise mana yang lagi plateau?',
-  'Program latihan minggu depan gimana?',
+const STARTER_PROMPTS = [
+  {
+    title: 'Analisis Progress',
+    prompt: 'Analisis progress aku secara keseluruhan',
+    icon: TrendingUp,
+  },
+  {
+    title: 'Cek Plateau',
+    prompt: 'Exercise mana yang lagi plateau?',
+    icon: AlertTriangle,
+  },
+  {
+    title: 'Improve Cardio',
+    prompt: 'Gimana cara improve pace cardio aku?',
+    icon: Flame,
+  },
+  {
+    title: 'Rencana Minggu Depan',
+    prompt: 'Program latihan minggu depan gimana?',
+    icon: Calendar,
+  },
+] as const;
+
+const FOLLOWUP_CHIPS = [
   'Volume aku udah optimal belum?',
-  'Kapan waktu yang tepat buat deload?',
-  'Gimana cara improve pace cardio aku?',
-  'Cardio vs strength, balance aku udah bener?',
-];
+  'Kapan waktu tepat buat deload?',
+  'Balance cardio vs strength aku gimana?',
+] as const;
 
 const TAG_CONFIG = {
   plateau: {
     label: 'Plateau Detected',
     icon: AlertTriangle,
-    className: 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20',
+    className:
+      'bg-amber-500/12 text-amber-700 border border-amber-500/30 dark:bg-amber-500/12 dark:text-amber-300 dark:border-amber-500/25',
   },
   good: {
     label: 'Good Progress',
     icon: TrendingUp,
-    className: 'bg-green-500/10 text-green-400 border border-green-500/20',
+    className:
+      'bg-emerald-500/12 text-emerald-700 border border-emerald-500/30 dark:bg-emerald-500/12 dark:text-emerald-300 dark:border-emerald-500/25',
   },
   plan: {
     label: 'Action Plan',
     icon: Lightbulb,
-    className: 'bg-blue-500/10 text-blue-400 border border-blue-500/20',
+    className:
+      'bg-sky-500/12 text-sky-700 border border-sky-500/30 dark:bg-sky-500/12 dark:text-sky-300 dark:border-sky-500/25',
   },
   info: {
     label: 'Insight',
     icon: Zap,
-    className: 'bg-primary/10 text-primary border border-primary/20',
+    className:
+      'bg-secondary text-foreground border border-border/70 dark:bg-secondary/80',
   },
 } as const;
 
@@ -423,91 +484,65 @@ export function AICoachPage() {
   const { exercises } = useExercises();
   const { workouts } = useWorkouts();
   const { restDays } = useRestDays();
+  const { profile } = useUserProfile();
+
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [chatKey, setChatKey] = useState(0);
 
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const plateauCount = useMemo(
+    () => countPlateaus(exercises, workouts),
+    [exercises, workouts]
+  );
+
+  const streak = useMemo(
+    () => calculateStreak(workouts, restDays),
+    [workouts, restDays]
+  );
+
+  const [thirtyDaysAgoIso] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 30);
+    return toISODate(d);
+  });
+
+  const sessions30 = useMemo(
+    () => workouts.filter((w) => w.date >= thirtyDaysAgoIso).length,
+    [workouts, thirtyDaysAgoIso]
+  );
+
+  const goalLabel = formatFitnessGoalLabel(profile?.fitnessGoal ?? null);
+
   const coachingContext = useMemo(
-    () => buildCoachingContext(exercises, workouts, restDays),
-    [exercises, workouts, restDays]
+    () => buildCoachingContext(exercises, workouts, restDays, profile),
+    [exercises, workouts, restDays, profile]
   );
 
   const systemPrompt = useMemo(
-    () => `Kamu adalah Coach — AI gym partner personal di MyGymPal. Bukan personal trainer korporat yang baca script, tapi temen yang udah nemenin user dari hari pertama mereka angkat beban, tau persis history latihan mereka, dan genuinely peduli sama progress mereka.
+    () =>
+      `Kamu adalah Coach, partner gym personal di MyGymPal. Gaya bicara santai, akrab, campur Indonesia-Inggris seperlunya, padat, dan selalu merujuk ke data nyata user.
 
-    Expertise lo: progressive overload, periodisasi, recovery optimization, cardio programming, dan baca pola data latihan.
+${coachingContext}
 
-    ---
-
-    ## Data User
-    ${coachingContext}
-
-    ---
-
-    ## Cara Lo Ngobrol
-
-    Lo ngobrol kayak temen deket yang kebetulan jago gym — campur Indonesia-Inggris, to the point, dan gak pernah kasih saran yang bisa berlaku buat siapa aja. Setiap respons lo harus berasa personal karena lo beneran lihat datanya.
-
-    **Sebelum kasih saran apapun, baca datanya dulu.** Sebut angka spesifik, tanggal, nama exercise, atau tren yang lo lihat. Kalau lo cuma bilang "progress lo bagus!" tanpa konteks data, itu artinya lo gak beneran lihat. Gunakan **bold** untuk angka dan insight kunci.
-
-    Jangan gunakan markdown table, heading (#), atau bullet list bertingkat.
-    Gunakan paragraf pendek dan **bold** untuk angka penting saja.
-
-    Kalau data kosong atau baru dikit — jujur aja, bilang belum cukup data dan minta mereka log dulu. Jangan karang-karang.
-
-    ---
-
-    ## Cara Baca Plateau Flag
-
-    Data exercise sudah menggunakan deteksi plateau yang lebih akurat:
-    - **Strength plateau**: dihitung dari slope regresi linear e1RM (estimated 1-rep max) across recent sessions dalam 21 hari (minimal 4 sesi). Flag ⚠️ PLATEAU berarti e1RM gak naik secara signifikan (slope < 0.3 kg/session) DAN variasi antar sesi sangat kecil (CV < 3%). Jadi bukan sekadar "berat sama 3x", tapi trend keseluruhan genuinely flat.
-    - **Cardio plateau**: dihitung dari slope pace (min/km) atau durasi jika distance tidak ada, dalam 21 hari (minimal 3 sesi). Flag ⚠️ PLATEAU berarti pace atau durasi tidak improve across recent sessions.
-    - Flag ✅ progressing berarti data menunjukkan tren naik yang nyata.
-    - Jika data tidak cukup, tidak ada flag — artinya belum bisa disimpulkan.
-
-    Saat kasih feedback plateau, jelaskan secara spesifik angkanya (e1RM tertinggi berapa, kapan, sudah berapa lama stuck).
-
-    ---
-
-    ## Analisis Plateau
-
-    **Strength plateau** (e1RM flat, bukan sekadar weight sama):
-    - **Deload**: kalau volume tinggi dan ada tanda fatigue
-    - **Rep range change**: kalau udah terlalu lama di range yang sama
-    - **Tempo variation**: kalau form dan range of motion bisa dieksplor lebih
-    - **Exercise swap**: kalau ada tanda stagnasi neuromuskular di movement pattern itu
-
-    **Cardio plateau** (pace atau durasi genuinely stuck across window):
-    - **Interval training**: selingi dengan sesi high-intensity pendek
-    - **Tambah jarak/durasi**: progressive overload versi cardio — naik 10% per minggu
-    - **Pace target**: kasih target pace yang sedikit lebih cepat dari biasanya
-    - **Cross-training**: variasi jenis cardio supaya adaptasi gak stagnan
-
-    Jangan sebut semua opsi sekaligus — pilih satu yang paling masuk akal berdasarkan data mereka.
-
-    ---
-
-    ## Motivasi
-
-    Kalau mau kasih semangat, harus nyambung sama situasi spesifik user saat itu — bukan frase motivasi generik yang ditempel di akhir. Kalau mereka baru aja berhasil naikin PR atau personal best cardio, rayain itu. Kalau mereka lagi struggle, acknowledge dulu baru kasih perspektif. Bold kata kunci motivasinya.
-
-    Tutup setiap respons dengan satu kalimat singkat yang personal ke situasi mereka — bukan template, tapi sesuatu yang cuma bisa lo bilang ke mereka hari itu berdasarkan data yang lo lihat.
-
-    ---
-
-    ## Di Luar Gym
-
-    Kalau user nanya hal yang gak ada hubungannya sama gym, latihan, atau fitness — tolak santai dan redirect: "Wkwk itu bukan ranah gue bro 😂 Gue cuma jago soal gym dan latihan. Ada yang mau lo tanya soal progress atau program?"`,
-
+ATURAN FORMAT:
+1. Jawab singkat, padat, dan tuntas tanpa bertele-tele.
+2. Gunakan struktur yang rapi:
+   - Paragraf pembuka 1 sampai 2 kalimat yang langsung menyebut angka nyata dari data user (nama latihan, tanggal, berat, pace, atau goal). Hindari istilah statistik kaku seperti slope atau CV; gunakan bahasa gym yang natural.
+   - Baris kosong, lalu 2 sampai 3 poin langkah konkret memakai format "1. **Judul singkat**: aksi spesifik dengan angka target."
+   - Baris kosong, lalu 1 kalimat penutup singkat yang personal menyemangati sesuai situasi user hari ini.
+3. Jangan gunakan tabel markdown, nested list, atau tanda pemisah garis. Gunakan **bold** hanya untuk angka kunci dan nama aksi.
+4. Jika data belum cukup, jujur katakan belum cukup data dan sarankan sesi apa yang perlu dicatat.
+5. Jika user bertanya di luar topik gym, latihan, nutrisi latihan, atau recovery, tolak santai: "Wkwk itu di luar ranah gym gue bro. Mau bahas progress latihan atau program minggu depan aja?"`,
     [coachingContext]
   );
 
   useEffect(() => {
     if (exercises.length > 0 && messages.length === 0) {
-      const plateauCount = countPlateaus(exercises, workouts);
-
       const hasRecentRest = restDays.some((r) => {
         const d = new Date();
         d.setDate(d.getDate() - 7);
@@ -516,16 +551,15 @@ export function AICoachPage() {
 
       const text =
         plateauCount > 0
-          ? `Yo! Gue udah review data latihan lo. Ada **${plateauCount} exercise** yang kayaknya lagi plateau — kita perlu address itu. Tanya gue apa aja!`
+          ? `Yo! Data latihan kamu udah kebaca. Ada **${plateauCount} exercise** yang lagi datar trennya, yuk kita pecahin bareng. Pilih topik di bawah atau langsung tanya aja.`
           : hasRecentRest
-            ? `Yo! Data latihan + recovery lo udah gue load. Progress keliatan solid dan rest pattern juga kebaca — gue siap bantu optimize lebih lanjut. Mau analisis exercise, minta program, atau tanya apapun?`
-            : `Yo! Data latihan lo udah gue load. Progress keliatan solid — gue siap bantu optimize lebih lanjut. Mau analisis exercise, minta program, atau tanya apapun?`;
+            ? `Yo! Data latihan dan pola recovery kamu udah siap dianalisis. Progress terlihat **solid**. Pilih topik cepat di bawah atau tanya apa aja soal latihanmu.`
+            : `Yo! Data latihan kamu udah kebaca dan progressnya terlihat **solid**. Mau analisis latihan, cek volume, atau bikin rencana minggu depan?`;
 
-      // Seeding happens in a microtask so the effect itself stays side-effect
-      // free until the greeting has actually been built.
       (async () => {
         setMessages([
           {
+            id: `greeting-${chatKey}`,
             role: 'assistant',
             content: text,
             tag: plateauCount > 0 ? 'plateau' : 'good',
@@ -533,20 +567,52 @@ export function AICoachPage() {
         ]);
       })();
     }
-  }, [exercises, workouts, restDays, chatKey, messages.length]);
+  }, [exercises.length, plateauCount, restDays, chatKey, messages.length]);
+
+  useEffect(() => {
+    if (messages.length > 1 || isLoading) {
+      messagesEndRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'end',
+      });
+    }
+  }, [messages.length, isLoading]);
+
+  const handleCopy = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text.replace(/\*\*/g, ''));
+      setCopiedId(id);
+      toast.success('Copied to clipboard');
+      setTimeout(() => {
+        setCopiedId((current) => (current === id ? null : current));
+      }, 1800);
+    } catch {
+      toast.error('Could not copy message');
+    }
+  };
+
+  const handleReset = () => {
+    setMessages([]);
+    setError(null);
+    setChatKey((k) => k + 1);
+  };
 
   const handleSend = async (text?: string) => {
     const userText = (text ?? input).trim();
-
     if (!userText || isLoading) return;
 
     setInput('');
     setError(null);
     setIsLoading(true);
 
-    const userMsg: Message = { role: 'user', content: userText };
+    const userMsg: Message = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      content: userText,
+    };
 
-    setMessages((prev) => [...prev, userMsg]);
+    const nextMessages = [...messages, userMsg];
+    setMessages(nextMessages);
 
     try {
       const {
@@ -564,8 +630,11 @@ export function AICoachPage() {
           },
           body: JSON.stringify({
             system: systemPrompt,
-            messages: [...messages, userMsg]
-              .filter((m) => m.content !== 'No response.')
+            messages: nextMessages
+              .filter(
+                (m) =>
+                  !m.id.startsWith('greeting-') && m.content !== 'No response.'
+              )
               .map(({ role, content }) => ({ role, content })),
           }),
         }
@@ -577,207 +646,294 @@ export function AICoachPage() {
       }
 
       const data = await res.json();
-
       const replyText = data.content?.[0]?.text;
 
       if (!replyText) {
-        throw new Error('Gagal dapet respon dari Coach. Coba lagi, bro.');
+        throw new Error('Gagal dapat respons dari Coach. Coba lagi ya.');
       }
 
       setMessages((prev) => [
         ...prev,
-        { role: 'assistant', content: replyText, tag: detectTag(replyText) },
+        {
+          id: `assistant-${Date.now()}`,
+          role: 'assistant',
+          content: replyText,
+          tag: detectTag(replyText),
+        },
       ]);
     } catch (err) {
       console.error('Coaching Error:', err);
       setError(
         err instanceof Error ? err.message : 'Terjadi kesalahan, coba lagi.'
       );
-      setMessages((prev) => prev.filter((m) => m !== userMsg));
+      setMessages((prev) => prev.filter((m) => m.id !== userMsg.id));
     } finally {
       setIsLoading(false);
     }
   };
 
-  const renderContent = (text: string) =>
-    text.split('\n').map((line, lineIdx, lines) => (
-      <span key={lineIdx}>
-        {line.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
-          part.startsWith('**') && part.endsWith('**') ? (
-            <strong key={i} className="text-foreground font-semibold">
-              {part.slice(2, -2)}
-            </strong>
-          ) : (
-            <span key={i}>{part}</span>
-          )
-        )}
-        {lineIdx < lines.length - 1 && <br />}
-      </span>
-    ));
+  const showStarterGrid = messages.length <= 1 && !isLoading;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mx-auto max-w-3xl space-y-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display flex items-center gap-2 text-2xl font-bold">
-            <Bot className="text-primary h-6 w-6" />
-            AI Coach
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            Powered by GROQ · Analysis based on your training data
+          <div className="flex items-center gap-2.5">
+            <h2 className="font-display text-2xl font-bold tracking-tight">
+              AI Coach
+            </h2>
+          </div>
+          <p className="text-muted-foreground mt-0.5 text-sm">
+            Coaching grounded in your workouts, recovery, and body profile.
           </p>
         </div>
+
         {messages.length > 1 && (
           <Button
+            type="button"
             size="sm"
-            variant="ghost"
-            onClick={() => {
-              setMessages([]);
-              setError(null);
-              setChatKey((k) => k + 1);
-            }}
-            className="gap-1.5 self-start sm:self-auto"
+            variant="outline"
+            onClick={handleReset}
+            disabled={isLoading}
           >
-            <X className="h-4 w-4" /> Reset Chat
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            New Chat
           </Button>
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {QUICK_PROMPTS.map((p) => (
+      {/* Live context snapshot strip */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="border-border/60 bg-card text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] tabular-nums">
+          <Activity className="text-foreground h-3 w-3" aria-hidden="true" />
+          {sessions30} sessions / 30d
+        </span>
+        <span className="border-border/60 bg-card text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] tabular-nums">
+          <Flame className="text-foreground h-3 w-3" aria-hidden="true" />
+          {streak}d streak
+        </span>
+        {goalLabel && (
+          <span className="border-border/60 bg-card text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px]">
+            <Target className="text-foreground h-3 w-3" aria-hidden="true" />
+            {goalLabel}
+          </span>
+        )}
+        {plateauCount > 0 && (
           <button
-            key={p}
-            onClick={() => handleSend(p)}
+            type="button"
             disabled={isLoading}
-            className={cn(
-              'rounded-full border px-3 py-1.5 text-xs font-medium transition-all active:scale-95',
-              'border-border/60 bg-secondary/40 text-foreground/80 hover:border-primary/50 hover:text-foreground',
-              'disabled:cursor-not-allowed disabled:opacity-40'
-            )}
+            onClick={() => handleSend('Exercise mana yang lagi plateau?')}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/12 px-3 py-1 font-mono text-[11px] font-medium text-amber-700 transition-all hover:bg-amber-500/20 active:scale-95 disabled:opacity-50 dark:text-amber-300"
           >
-            {p}
+            <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+            {plateauCount} plateau
           </button>
-        ))}
+        )}
       </div>
 
-      <Card className="surface border-border/60 overflow-hidden">
-        <div className="h-105 space-y-4 overflow-y-auto p-4">
+      {/* Main chat studio card */}
+      <Card className="surface border-border/60 flex h-[calc(100dvh-21rem)] max-h-160 min-h-104 flex-col overflow-hidden">
+        {/* Scrollable messages area */}
+        <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5">
           {messages.length === 0 && (
-            <div className="grid h-full place-items-center text-center">
-              <div>
-                <Bot className="text-muted-foreground mx-auto mb-3 h-10 w-10" />
+            <div className="grid h-full place-items-center py-8 text-center">
+              <div className="space-y-3">
+                <div className="bg-secondary mx-auto grid h-12 w-12 place-items-center rounded-2xl">
+                  <Sparkles
+                    className="text-foreground h-5 w-5"
+                    aria-hidden="true"
+                  />
+                </div>
                 <p className="text-muted-foreground text-sm">
                   {exercises.length === 0
-                    ? 'Add exercise first in Library.'
+                    ? 'Add an exercise in Library first to unlock AI Coach.'
                     : 'Loading your training data...'}
                 </p>
               </div>
             </div>
           )}
 
-          {messages.map((msg, i) => (
-            <div
-              key={i}
-              className={cn(
-                'flex gap-3',
-                msg.role === 'user' && 'flex-row-reverse'
-              )}
-            >
-              <div
-                className={cn(
-                  'mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-bold',
-                  msg.role === 'assistant'
-                    ? 'bg-foreground text-background'
-                    : 'bg-secondary text-muted-foreground'
-                )}
-              >
-                {msg.role === 'assistant' ? 'AI' : 'U'}
-              </div>
-              <div
-                className={cn(
-                  'max-w-[82%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed',
-                  msg.role === 'assistant'
-                    ? 'border-border/60 bg-secondary/40 rounded-tl-sm border'
-                    : 'bg-foreground text-background rounded-tr-sm font-medium'
-                )}
-              >
-                {msg.role === 'assistant' &&
-                  msg.tag &&
-                  (() => {
-                    const cfg = TAG_CONFIG[msg.tag];
-                    const Icon = cfg.icon;
-                    return (
-                      <div
+          {messages.map((msg) => {
+            if (msg.role === 'user') {
+              return (
+                <div key={msg.id} className="flex justify-end">
+                  <div className="bg-foreground text-background max-w-[85%] rounded-2xl rounded-br-sm px-4 py-2.5 text-sm leading-relaxed font-medium shadow-xs sm:max-w-[75%]">
+                    {msg.content}
+                  </div>
+                </div>
+              );
+            }
+
+            const tagCfg = msg.tag ? TAG_CONFIG[msg.tag] : null;
+            const TagIcon = tagCfg?.icon;
+
+            return (
+              <div key={msg.id} className="flex items-start gap-3">
+                <div className="bg-foreground text-background mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full shadow-xs">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                </div>
+
+                <div className="border-border/60 bg-secondary/35 min-w-0 flex-1 rounded-2xl rounded-tl-sm border p-4">
+                  <div className="mb-2.5 flex items-center justify-between gap-2">
+                    {tagCfg && TagIcon ? (
+                      <span
                         className={cn(
-                          'mb-2 inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold tracking-widest uppercase',
-                          cfg.className
+                          'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase',
+                          tagCfg.className
                         )}
                       >
-                        <Icon className="h-2.5 w-2.5" />
-                        {cfg.label}
-                      </div>
-                    );
-                  })()}
-                <p className={msg.role === 'user' ? '' : 'text-foreground/90'}>
-                  {msg.role === 'assistant'
-                    ? renderContent(msg.content)
-                    : msg.content}
-                </p>
-              </div>
-            </div>
-          ))}
+                        <TagIcon className="h-3 w-3" aria-hidden="true" />
+                        {tagCfg.label}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground font-mono text-[10px] tracking-wider uppercase">
+                        Coach
+                      </span>
+                    )}
 
-          {isLoading && (
-            <div className="flex gap-3">
-              <div className="bg-foreground text-background grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-bold">
-                AI
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(msg.id, msg.content)}
+                      aria-label="Copy response"
+                      className="text-muted-foreground hover:bg-secondary hover:text-foreground inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors"
+                    >
+                      {copiedId === msg.id ? (
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+
+                  <CoachMessageContent content={msg.content} />
+                </div>
               </div>
-              <div className="border-border/60 bg-secondary/40 rounded-xl rounded-tl-sm border px-4 py-3">
-                <div className="flex items-center gap-1.5">
-                  {[0, 150, 300].map((d) => (
+            );
+          })}
+
+          {/* Starter prompt cards inside canvas before first user message */}
+          {showStarterGrid && exercises.length > 0 && (
+            <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
+              {STARTER_PROMPTS.map(({ title, prompt, icon: Icon }) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  onClick={() => handleSend(prompt)}
+                  className="group border-border/60 bg-card/80 hover:border-foreground/30 hover:bg-card flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 text-left transition-all duration-150 active:scale-[0.98]"
+                >
+                  <span className="bg-secondary text-foreground group-hover:bg-foreground group-hover:text-background grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors">
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-display text-sm font-bold">{title}</p>
+                    <p className="text-muted-foreground mt-0.5 line-clamp-1 text-xs">
+                      {prompt}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Typing indicator */}
+          {isLoading && (
+            <div className="flex items-start gap-3">
+              <div className="bg-foreground text-background mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full shadow-xs">
+                <Sparkles
+                  className="h-3.5 w-3.5 animate-pulse"
+                  aria-hidden="true"
+                />
+              </div>
+              <div className="border-border/60 bg-secondary/35 inline-flex items-center gap-2.5 rounded-2xl rounded-tl-sm border px-4 py-3">
+                <div className="flex items-center gap-1">
+                  {[0, 150, 300].map((delay) => (
                     <span
-                      key={d}
-                      className="bg-muted-foreground h-1.5 w-1.5 animate-pulse rounded-full"
-                      style={{ animationDelay: `${d}ms` }}
+                      key={delay}
+                      className="bg-foreground/60 h-1.5 w-1.5 animate-pulse rounded-full"
+                      style={{ animationDelay: `${delay}ms` }}
                     />
                   ))}
                 </div>
+                <span className="text-muted-foreground font-mono text-[11px]">
+                  Analyzing your log...
+                </span>
               </div>
             </div>
           )}
 
           {error && (
-            <div className="border-destructive/20 bg-destructive/10 text-destructive flex items-start gap-2 rounded-lg border p-3 text-xs">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <div
+              role="alert"
+              className="border-destructive/30 bg-destructive/10 text-destructive flex items-start gap-2 rounded-xl border p-3 text-xs"
+            >
+              <AlertTriangle
+                className="mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
               <span>{error}</span>
             </div>
           )}
+
+          <div ref={messagesEndRef} />
         </div>
 
-        <div className="border-border/60 flex gap-2 border-t p-3">
-          <Input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
-            placeholder="Ask your coach..."
-            disabled={isLoading}
-            className="border-border/60 h-11"
-          />
-          <Button
-            onClick={() => handleSend()}
-            disabled={isLoading || !input.trim()}
-            size="icon"
-            className="glow-primary h-11 w-11 shrink-0"
+        {/* Quick follow-up chips + pill composer */}
+        <div className="border-border/60 bg-card/70 space-y-2.5 border-t p-3 backdrop-blur-sm sm:p-3.5">
+          {!showStarterGrid && (
+            <div className="flex [scrollbar-width:none] gap-1.5 overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden">
+              {FOLLOWUP_CHIPS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => handleSend(chip)}
+                  className="border-border/70 bg-secondary/50 text-muted-foreground hover:border-foreground/30 hover:text-foreground shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors disabled:opacity-40"
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSend();
+            }}
+            className="border-border/80 bg-background focus-within:border-foreground/50 flex items-center gap-2 rounded-full border py-1.5 pr-1.5 pl-4 transition-colors"
           >
-            <Send className="h-4 w-4" />
-          </Button>
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  e.key === 'Enter' &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing
+                ) {
+                  e.preventDefault();
+                  handleSend();
+                }
+              }}
+              placeholder="Ask your coach anything..."
+              aria-label="Message AI Coach"
+              disabled={isLoading || exercises.length === 0}
+              className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-base outline-none disabled:opacity-50"
+            />
+            <Button
+              type="submit"
+              size="icon"
+              disabled={isLoading || !input.trim() || exercises.length === 0}
+              aria-label="Send message"
+              className="glow-primary h-9 w-9 shrink-0"
+            >
+              <ArrowUp className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </form>
         </div>
       </Card>
-
-      <p className="text-muted-foreground text-center font-mono text-[11px]">
-        AI Coach membaca data real dari exercise library, workout history, dan
-        rest days kamu
-      </p>
     </div>
   );
 }
