@@ -174,7 +174,7 @@ export function ExerciseManagerPage() {
           if (!open && !isDeletingExercise) setDeleteTarget(null);
         }}
       >
-        <AlertDialogContent className="w-[calc(100%-2rem)] rounded-lg sm:w-full sm:max-w-md">
+        <AlertDialogContent className="w-[calc(100%-2rem)] rounded-2xl sm:w-full sm:max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this exercise?</AlertDialogTitle>
             <AlertDialogDescription asChild>

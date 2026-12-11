@@ -162,7 +162,7 @@ export function ProfilePage() {
   if (isLoading) {
     return (
       <div className="mx-auto max-w-3xl space-y-4">
-        <Card className="surface border-border/60 rounded-3xl p-6">
+        <Card className="surface border-border/60 p-6">
           <div className="flex items-center gap-4">
             <Skeleton className="h-16 w-16 rounded-full" />
             <div className="flex-1 space-y-2">
@@ -172,10 +172,10 @@ export function ProfilePage() {
           </div>
         </Card>
         <div className="grid grid-cols-2 gap-4">
-          <Skeleton className="h-36 rounded-3xl" />
-          <Skeleton className="h-36 rounded-3xl" />
+          <Skeleton className="h-36 rounded-2xl" />
+          <Skeleton className="h-36 rounded-2xl" />
         </div>
-        <Skeleton className="h-44 rounded-3xl" />
+        <Skeleton className="h-44 rounded-2xl" />
       </div>
     );
   }
@@ -183,7 +183,7 @@ export function ProfilePage() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       {/* Athlete Hero Card */}
-      <Card className="surface border-border/60 relative overflow-hidden rounded-3xl p-5 sm:p-7">
+      <Card className="surface border-border/60 relative overflow-hidden p-5 sm:p-7">
         {/* Subtle editorial grid & ambient glow */}
         <div
           aria-hidden="true"
@@ -297,7 +297,7 @@ export function ProfilePage() {
           {/* Weight & Height Bento Pair */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             {/* Weight tile */}
-            <Card className="surface border-border/60 relative flex flex-col justify-between overflow-hidden rounded-3xl p-4 sm:p-6">
+            <Card className="surface border-border/60 relative flex flex-col justify-between overflow-hidden p-4 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
                 <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 font-mono text-[10px] tracking-[0.22em] uppercase">
                   <Scale className="h-3.5 w-3.5" aria-hidden="true" />
@@ -347,7 +347,7 @@ export function ProfilePage() {
             </Card>
 
             {/* Height tile */}
-            <Card className="surface border-border/60 relative flex flex-col justify-between overflow-hidden rounded-3xl p-4 sm:p-6">
+            <Card className="surface border-border/60 relative flex flex-col justify-between overflow-hidden p-4 sm:p-6">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 font-mono text-[10px] tracking-[0.22em] uppercase">
                   <Ruler className="h-3.5 w-3.5" aria-hidden="true" />
@@ -376,7 +376,7 @@ export function ProfilePage() {
           </div>
 
           {/* BMI Spotlight Bento Card */}
-          <Card className="surface border-border/60 rounded-3xl p-5 sm:p-6">
+          <Card className="surface border-border/60 p-5 sm:p-6">
             <div>
               <p className="text-muted-foreground font-mono text-[10px] tracking-[0.24em] uppercase">
                 Body Mass Index
@@ -454,7 +454,7 @@ export function ProfilePage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Link
               to={ROUTE_URL.PERSONAL_RECORDS}
-              className="group surface border-border/60 hover:border-foreground/30 flex flex-col justify-between gap-4 rounded-3xl border p-5 transition-all duration-200 hover:-translate-y-0.5"
+              className="group surface border-border/60 hover:border-foreground/30 flex flex-col justify-between gap-4 rounded-2xl border p-5 transition-all duration-200 hover:-translate-y-0.5"
             >
               <div className="flex items-center justify-between">
                 <span className="bg-primary/10 text-primary grid h-11 w-11 place-items-center rounded-2xl">
@@ -477,7 +477,7 @@ export function ProfilePage() {
 
             <Link
               to={ROUTE_URL.WORKOUTS}
-              className="group surface border-border/60 hover:border-foreground/30 flex flex-col justify-between gap-4 rounded-3xl border p-5 transition-all duration-200 hover:-translate-y-0.5"
+              className="group surface border-border/60 hover:border-foreground/30 flex flex-col justify-between gap-4 rounded-2xl border p-5 transition-all duration-200 hover:-translate-y-0.5"
             >
               <div className="flex items-center justify-between">
                 <span className="bg-secondary text-foreground grid h-11 w-11 place-items-center rounded-2xl">
@@ -503,7 +503,7 @@ export function ProfilePage() {
 
       {/* Update Stats Tab: Live Ruler Editor */}
       {activeTab === 'edit' && (
-        <Card className="surface border-border/60 animate-fade-up rounded-3xl p-5 sm:p-7">
+        <Card className="surface border-border/60 animate-fade-up p-5 sm:p-7">
           <form
             onSubmit={handleSubmit}
             noValidate
