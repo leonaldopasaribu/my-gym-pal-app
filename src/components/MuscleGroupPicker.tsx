@@ -55,7 +55,7 @@ export function MuscleGroupPicker({
             aria-pressed={isSelected}
             className={cn(
               'border-border/60 bg-secondary/30 hover:border-primary/50 hover:bg-secondary/60',
-              'group flex flex-col items-center justify-between rounded-2xl border text-center transition-all active:scale-[0.98]',
+              'press-spring group flex flex-col items-center justify-between rounded-2xl border text-center',
               compact ? 'gap-1 p-1.5' : 'aspect-3/4 p-2.5',
               isSelected &&
                 'border-primary/60 bg-primary/10 ring-primary/30 ring-1',

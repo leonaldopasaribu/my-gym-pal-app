@@ -251,7 +251,7 @@ export function ProgressViewPage() {
           <DrawerTrigger asChild>
             <button
               type="button"
-              className="surface border-border/70 hover:border-foreground/35 flex h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-full border pr-4 pl-2 transition-all active:scale-[0.99] md:max-w-sm"
+              className="press-spring surface border-border/70 hover:border-foreground/35 flex h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-full border pr-4 pl-2 md:max-w-sm"
             >
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <span className="bg-foreground text-background grid h-8 w-8 shrink-0 place-items-center rounded-full">
@@ -331,7 +331,7 @@ export function ProgressViewPage() {
                             setFilterOpen(false);
                           }}
                           className={cn(
-                            'flex w-full cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all active:scale-[0.98]',
+                            'press-spring flex w-full cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-left',
                             isActive
                               ? 'border-foreground bg-secondary text-foreground font-semibold'
                               : 'border-border/60 bg-secondary/40 hover:border-foreground/35'

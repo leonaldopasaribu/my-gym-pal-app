@@ -55,9 +55,9 @@ export function NewRecordModal({ record, onClose }: NewRecordModalProps) {
 
     const triggerBurst = () => {
       animate('[data-pr-ring]', {
-        scale: [0.85, 1.65],
+        scale: [0.85, 1.55],
         opacity: [0.65, 0],
-        duration: 620,
+        duration: 300,
         ease: 'outCubic',
       });
 
@@ -68,11 +68,11 @@ export function NewRecordModal({ record, onClose }: NewRecordModalProps) {
         animate(el, {
           translateX: [0, spec.x],
           translateY: [0, spec.y],
-          scale: [0.4, 1.15, 0],
+          scale: [0.4, 1.1, 0],
           opacity: [0, 1, 0],
-          duration: 680,
-          delay: index * 18,
-          ease: 'outExpo',
+          duration: 300,
+          delay: index * 16,
+          ease: 'outCubic',
         });
       });
     };
@@ -88,9 +88,9 @@ export function NewRecordModal({ record, onClose }: NewRecordModalProps) {
       self?.add('celebrate', () => {
         if (reduceMotion) return;
         animate('[data-pr-trophy]', {
-          scale: [1, 1.14, 1],
-          rotate: [0, -10, 6, 0],
-          ease: spring({ bounce: 0.48, duration: 540 }),
+          scale: [0.96, 1.1, 1],
+          rotate: [0, -8, 5, 0],
+          ease: spring({ bounce: 0.44, duration: 280 }),
         });
         triggerBurst();
       });
@@ -108,9 +108,9 @@ export function NewRecordModal({ record, onClose }: NewRecordModalProps) {
       tl.add(
         '[data-pr-trophy]',
         {
-          scale: [0.55, 1],
-          rotate: [-14, 0],
-          ease: spring({ bounce: 0.48, duration: 700 }),
+          scale: [0.72, 1],
+          rotate: [-10, 0],
+          ease: spring({ bounce: 0.42, duration: 300 }),
         },
         0
       )
@@ -118,58 +118,58 @@ export function NewRecordModal({ record, onClose }: NewRecordModalProps) {
           '[data-pr-trophy]',
           {
             opacity: [0, 1],
-            duration: 220,
+            duration: 200,
             ease: 'outQuad',
           },
           0
         )
-        .call(triggerBurst, 40)
+        .call(triggerBurst, 30)
         .add(
           '[data-pr-sparkle]',
           {
             scale: [0, 1],
-            rotate: [-45, 0],
-            ease: spring({ bounce: 0.5, duration: 520 }),
+            rotate: [-35, 0],
+            ease: spring({ bounce: 0.44, duration: 260 }),
           },
-          160
+          80
         )
         .add(
           '[data-pr-badge]',
           {
             translateY: [8, 0],
             opacity: [0, 1],
-            duration: 320,
+            duration: 220,
             ease: 'outCubic',
           },
-          120
+          60
         )
         .add(
           '[data-pr-header]',
           {
-            translateY: [10, 0],
+            translateY: [8, 0],
             opacity: [0, 1],
-            duration: 360,
+            duration: 240,
             ease: 'outCubic',
           },
-          180
+          100
         )
         .add(
           '[data-pr-prev]',
           {
-            translateX: [-10, 0],
+            translateX: [-8, 0],
             opacity: [0, 1],
-            duration: 320,
+            duration: 220,
             ease: 'outCubic',
           },
-          240
+          130
         )
         .add(
           '[data-pr-delta]',
           {
-            scale: [0.65, 1],
-            ease: spring({ bounce: 0.45, duration: 520 }),
+            scale: [0.75, 1],
+            ease: spring({ bounce: 0.4, duration: 260 }),
           },
-          300
+          170
         )
         .add(
           '[data-pr-delta]',
@@ -178,31 +178,31 @@ export function NewRecordModal({ record, onClose }: NewRecordModalProps) {
             duration: 200,
             ease: 'outQuad',
           },
-          300
+          170
         )
         .add(
           '[data-pr-new]',
           {
-            scale: [0.86, 1],
-            ease: spring({ bounce: 0.4, duration: 600 }),
+            scale: [0.88, 1],
+            ease: spring({ bounce: 0.38, duration: 280 }),
           },
-          340
+          200
         )
         .add(
           '[data-pr-new]',
           {
             opacity: [0, 1],
-            duration: 220,
+            duration: 200,
             ease: 'outQuad',
           },
-          340
+          200
         )
         .add(
           counter,
           {
             value: [record.previousWeight, record.newWeight],
-            duration: 640,
-            ease: 'outExpo',
+            duration: 300,
+            ease: 'outCubic',
             onUpdate: () => {
               if (weightEl) {
                 weightEl.textContent = formatAnimatedWeight(
@@ -217,7 +217,7 @@ export function NewRecordModal({ record, onClose }: NewRecordModalProps) {
               }
             },
           },
-          340
+          200
         );
 
       return () => {

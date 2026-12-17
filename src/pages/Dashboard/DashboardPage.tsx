@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { animate } from 'animejs/animation';
+import { createScope } from 'animejs/scope';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -28,6 +30,8 @@ export function DashboardPage() {
   const isLoading = isLoadingWorkouts || isLoadingRestDays;
 
   const [restOpen, setRestOpen] = useState(false);
+  const streakCardRef = useRef<HTMLDivElement>(null);
+  const streakCountRef = useRef<HTMLDivElement>(null);
   // Captured once per mount so rendering (and the memos below) stay pure.
   const [today] = useState(() => toISODate(new Date()));
   const workoutDates = useMemo(
@@ -79,6 +83,48 @@ export function DashboardPage() {
   }, [workouts, restDays, today]);
 
   const maxCount = Math.max(1, ...days.map((d) => d.count));
+
+  useEffect(() => {
+    if (isLoading || !streakCardRef.current) return;
+    const countEl = streakCountRef.current;
+    const supportsMatchMedia =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function';
+
+    const scope = createScope({
+      root: streakCardRef,
+      mediaQueries: supportsMatchMedia
+        ? { reduceMotion: '(prefers-reduced-motion: reduce)' }
+        : undefined,
+    }).add((self) => {
+      if (self?.matches.reduceMotion) {
+        if (countEl) countEl.textContent = String(streak);
+        return;
+      }
+
+      const counter = { value: 0 };
+      animate(counter, {
+        value: streak,
+        duration: 300,
+        ease: 'outCubic',
+        onUpdate: () => {
+          if (countEl) {
+            countEl.textContent = String(Math.round(counter.value));
+          }
+        },
+        onComplete: () => {
+          if (countEl) {
+            countEl.textContent = String(streak);
+          }
+        },
+      });
+
+      return () => {
+        if (countEl) countEl.textContent = String(streak);
+      };
+    });
+
+    return () => scope.revert();
+  }, [isLoading, streak]);
 
   const handleSaveRest = async (
     dateIso: string,
@@ -139,49 +185,65 @@ export function DashboardPage() {
     <div className="space-y-4">
       {/* Momentum / Streak */}
       <Card className="surface border-border/60 relative overflow-hidden p-6 sm:p-8">
-        <div className="bg-primary/10 pointer-events-none absolute -top-8 -right-8 h-40 w-40 rounded-full blur-3xl" />
-        <div className="text-primary mb-3 flex items-center gap-2 font-mono text-[11px] tracking-[0.3em] uppercase">
-          <Flame className="h-3.5 w-3.5" />
-          Momentum
-        </div>
-        <div className="flex items-baseline gap-3">
-          <div className="text-gradient-primary font-display text-6xl leading-none font-bold sm:text-7xl">
-            {streak}
+        <div ref={streakCardRef}>
+          <div className="bg-primary/10 pointer-events-none absolute -top-8 -right-8 h-40 w-40 rounded-full blur-3xl" />
+          <div className="text-primary mb-3 flex items-center gap-2 font-mono text-[11px] tracking-[0.3em] uppercase">
+            <Flame className="h-3.5 w-3.5" />
+            Momentum
           </div>
-          <div className="text-muted-foreground text-lg font-medium sm:text-xl">
-            {streak === 1 ? 'Day' : 'Days'} Streak
+          <div className="flex items-baseline gap-3">
+            <div
+              ref={streakCountRef}
+              className="text-gradient-primary font-display text-6xl leading-none font-bold tabular-nums sm:text-7xl"
+            >
+              {streak}
+            </div>
+            <div className="text-muted-foreground text-lg font-medium sm:text-xl">
+              {streak === 1 ? 'Day' : 'Days'} Streak
+            </div>
           </div>
-        </div>
-        <p className="text-muted-foreground mt-3 text-sm">
-          {streak === 0
-            ? 'Log a workout or mark a rest day to start your streak.'
-            : 'Keep showing up. Rest days count too — recovery is progress.'}
-        </p>
+          <p className="text-muted-foreground mt-3 text-sm">
+            {streak === 0
+              ? 'Log a workout or mark a rest day to start your streak.'
+              : 'Keep showing up. Rest days count too — recovery is progress.'}
+          </p>
 
-        {/* Today action */}
-        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2.5">
-          {todayHasWorkout && !todayIsRest ? (
-            <>
-              <span className="text-foreground/85 inline-flex items-center gap-2 font-mono text-[11px] font-medium tracking-[0.14em] uppercase">
-                <span
-                  aria-hidden="true"
-                  className="bg-primary h-2 w-2 rounded-full"
+          {/* Today action */}
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2.5">
+            {todayHasWorkout && !todayIsRest ? (
+              <>
+                <span className="text-foreground/85 inline-flex items-center gap-2 font-mono text-[11px] font-medium tracking-[0.14em] uppercase">
+                  <span
+                    aria-hidden="true"
+                    className="bg-primary h-2 w-2 rounded-full"
+                  />
+                  Workout logged today
+                </span>
+                <ShareProgressButton
+                  date={today}
+                  workouts={workouts}
+                  exercises={exercises}
+                  streak={streak}
                 />
-                Workout logged today
-              </span>
-              <ShareProgressButton
-                date={today}
-                workouts={workouts}
-                exercises={exercises}
-                streak={streak}
-              />
-            </>
-          ) : todayIsRest ? (
-            <>
-              <span className="text-muted-foreground inline-flex items-center gap-2 font-mono text-[11px] font-medium tracking-[0.14em] uppercase">
-                <Moon className="text-primary h-3.5 w-3.5" aria-hidden="true" />
-                Rest day today
-              </span>
+              </>
+            ) : todayIsRest ? (
+              <>
+                <span className="text-muted-foreground inline-flex items-center gap-2 font-mono text-[11px] font-medium tracking-[0.14em] uppercase">
+                  <Moon
+                    className="text-primary h-3.5 w-3.5"
+                    aria-hidden="true"
+                  />
+                  Rest day today
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setRestOpen(true)}
+                >
+                  <Moon className="h-3.5 w-3.5" /> Log Rest Day
+                </Button>
+              </>
+            ) : (
               <Button
                 size="sm"
                 variant="outline"
@@ -189,27 +251,19 @@ export function DashboardPage() {
               >
                 <Moon className="h-3.5 w-3.5" /> Log Rest Day
               </Button>
-            </>
-          ) : (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setRestOpen(true)}
-            >
-              <Moon className="h-3.5 w-3.5" /> Log Rest Day
-            </Button>
-          )}
-        </div>
+            )}
+          </div>
 
-        <RestDayDialog
-          open={restOpen}
-          onOpenChange={setRestOpen}
-          today={today}
-          restDays={restDays}
-          workoutDates={workoutDates}
-          onSave={handleSaveRest}
-          onRemove={handleRemoveRest}
-        />
+          <RestDayDialog
+            open={restOpen}
+            onOpenChange={setRestOpen}
+            today={today}
+            restDays={restDays}
+            workoutDates={workoutDates}
+            onSave={handleSaveRest}
+            onRemove={handleRemoveRest}
+          />
+        </div>
       </Card>
 
       <LevelCard />

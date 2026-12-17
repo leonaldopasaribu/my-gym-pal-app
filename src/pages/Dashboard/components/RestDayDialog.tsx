@@ -191,7 +191,7 @@ function RestDayDialogBody({
                 disabled={isBusy}
                 onClick={() => selectDate(preset.iso)}
                 className={cn(
-                  'cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all active:scale-95 disabled:pointer-events-none disabled:opacity-50',
+                  'press-spring cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-medium disabled:pointer-events-none disabled:opacity-50',
                   active
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-border/70 bg-secondary/40 text-foreground hover:border-foreground/30'

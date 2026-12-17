@@ -200,7 +200,7 @@ export function RulerPicker({
           onClick={() => commitDeltaSteps(-1)}
           disabled={value <= min}
           aria-label={`Decrease ${label}`}
-          className="border-border/70 bg-card text-muted-foreground hover:border-foreground/40 hover:text-foreground grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full border transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+          className="press-spring border-border/70 bg-card text-muted-foreground hover:border-foreground/40 hover:text-foreground grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full border disabled:cursor-not-allowed disabled:opacity-35"
         >
           <Minus className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -226,7 +226,7 @@ export function RulerPicker({
           onClick={() => commitDeltaSteps(1)}
           disabled={value >= max}
           aria-label={`Increase ${label}`}
-          className="border-border/70 bg-card text-muted-foreground hover:border-foreground/40 hover:text-foreground grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full border transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+          className="press-spring border-border/70 bg-card text-muted-foreground hover:border-foreground/40 hover:text-foreground grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full border disabled:cursor-not-allowed disabled:opacity-35"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
         </button>

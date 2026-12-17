@@ -96,8 +96,8 @@ function SelectionBadge({
 
     const scope = createScope({ root: badgeRef }).add(() => {
       animate(badgeRef.current!, {
-        scale: [0.65, 1],
-        ease: spring({ bounce: 0.48, duration: 420 }),
+        scale: [0.76, 1],
+        ease: spring({ bounce: 0.42, duration: 260 }),
       });
 
       if (supportsSvgDrawable()) {
@@ -107,7 +107,7 @@ function SelectionBadge({
         if (strokeTargets && strokeTargets.length > 0) {
           animate(createDrawable(strokeTargets), {
             draw: '0 1',
-            duration: 280,
+            duration: 220,
             ease: 'outCubic',
           });
         }
@@ -195,7 +195,7 @@ export function OnboardingWizard({
       if (self?.matches.reduceMotion) return;
 
       if (!isOutro) {
-        const slideFrom = directionRef.current * 18;
+        const slideFrom = directionRef.current * 16;
         const tl = createTimeline();
 
         tl.add(
@@ -203,7 +203,7 @@ export function OnboardingWizard({
           {
             translateX: [slideFrom, 0],
             opacity: [0, 1],
-            duration: 320,
+            duration: 240,
             ease: 'outCubic',
           },
           0
@@ -213,9 +213,9 @@ export function OnboardingWizard({
           tl.add(
             '[data-onboarding-segment-active]',
             {
-              scaleX: [0.45, 1],
-              duration: 360,
-              ease: 'outQuart',
+              scaleX: [0.5, 1],
+              duration: 260,
+              ease: 'outCubic',
             },
             0
           );
@@ -225,13 +225,13 @@ export function OnboardingWizard({
           tl.add(
             '[data-onboarding-option]',
             {
-              translateY: [12, 0],
+              translateY: [10, 0],
               opacity: [0, 1],
-              duration: 360,
+              duration: 240,
               ease: 'outCubic',
-              delay: stagger(65),
+              delay: stagger(50),
             },
-            60
+            40
           );
         }
         return;
@@ -242,9 +242,9 @@ export function OnboardingWizard({
       tl.add(
         '[data-outro-trophy]',
         {
-          scale: [0.6, 1],
-          rotate: [-10, 0],
-          ease: spring({ bounce: 0.46, duration: 720 }),
+          scale: [0.72, 1],
+          rotate: [-8, 0],
+          ease: spring({ bounce: 0.42, duration: 300 }),
         },
         0
       )
@@ -252,7 +252,7 @@ export function OnboardingWizard({
           '[data-outro-trophy]',
           {
             opacity: [0, 1],
-            duration: 220,
+            duration: 200,
             ease: 'outQuad',
           },
           0
@@ -266,21 +266,21 @@ export function OnboardingWizard({
             animate(el, {
               translateX: [0, spec.x],
               translateY: [0, spec.y],
-              scale: [0.4, 1.15, 0],
+              scale: [0.4, 1.1, 0],
               opacity: [0, 1, 0],
-              duration: 720,
-              delay: index * 20,
-              ease: 'outExpo',
+              duration: 300,
+              delay: index * 16,
+              ease: 'outCubic',
             });
           });
-        }, 50)
+        }, 30)
         .add(
           '[data-outro-check]',
           {
             scale: [0, 1],
-            ease: spring({ bounce: 0.5, duration: 520 }),
+            ease: spring({ bounce: 0.44, duration: 260 }),
           },
-          180
+          90
         )
         .call(() => {
           if (!supportsSvgDrawable()) return;
@@ -290,31 +290,31 @@ export function OnboardingWizard({
           if (checkPaths.length > 0) {
             animate(createDrawable(checkPaths), {
               draw: '0 1',
-              duration: 320,
+              duration: 220,
               ease: 'outCubic',
             });
           }
-        }, 220)
+        }, 120)
         .add(
           '[data-outro-copy]',
           {
-            translateY: [10, 0],
+            translateY: [8, 0],
             opacity: [0, 1],
-            duration: 360,
+            duration: 240,
             ease: 'outCubic',
           },
-          220
+          110
         )
         .add(
           '[data-outro-stat]',
           {
-            translateY: [12, 0],
+            translateY: [10, 0],
             opacity: [0, 1],
-            duration: 380,
+            duration: 240,
             ease: 'outCubic',
-            delay: stagger(70),
+            delay: stagger(50),
           },
-          300
+          150
         );
     });
 
@@ -491,7 +491,7 @@ export function OnboardingWizard({
                           setStepHint(null);
                         }}
                         className={cn(
-                          'bg-card group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border-[1.5px] transition-all duration-200 active:scale-[0.98]',
+                          'bg-card press-spring group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border-[1.5px]',
                           selected
                             ? 'border-foreground shadow-md'
                             : 'border-border/70 hover:border-foreground/40'
@@ -634,7 +634,7 @@ export function OnboardingWizard({
                           setStepHint(null);
                         }}
                         className={cn(
-                          'bg-card flex w-full cursor-pointer items-center gap-3.5 rounded-2xl border-[1.5px] p-4 text-left transition-all duration-200 active:scale-[0.99]',
+                          'bg-card press-spring flex w-full cursor-pointer items-center gap-3.5 rounded-2xl border-[1.5px] p-4 text-left',
                           selected
                             ? 'border-foreground shadow-md'
                             : 'border-border/70 hover:border-foreground/40'

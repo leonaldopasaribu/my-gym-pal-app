@@ -205,7 +205,7 @@ function ExerciseForm({
                 type="button"
                 onClick={() => setStep('muscle')}
                 disabled={isSaving}
-                className="border-border/60 bg-background hover:border-primary/40 flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
+                className="press-spring border-border/60 bg-background hover:border-primary/40 flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left disabled:pointer-events-none disabled:opacity-60"
               >
                 <span className="text-sm font-medium">{group}</span>
                 <ChevronRight className="text-muted-foreground h-4 w-4 shrink-0" />

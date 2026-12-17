@@ -169,9 +169,9 @@ export function LevelCard() {
       self?.add('pulseBadge', () => {
         if (reduceMotion) return;
         animate('[data-rank-hero-badge]', {
-          scale: [1, 1.12, 1],
-          rotate: [0, -7, 4, 0],
-          ease: spring({ bounce: 0.45, duration: 520 }),
+          scale: [0.96, 1.08, 1],
+          rotate: [0, -6, 3, 0],
+          ease: spring({ bounce: 0.42, duration: 280 }),
         });
       });
 
@@ -188,9 +188,9 @@ export function LevelCard() {
       tl.add(
         '[data-rank-hero-badge]',
         {
-          scale: [0.68, 1],
-          rotate: [-10, 0],
-          ease: spring({ bounce: 0.42, duration: 680 }),
+          scale: [0.82, 1],
+          rotate: [-8, 0],
+          ease: spring({ bounce: 0.38, duration: 300 }),
         },
         0
       )
@@ -198,7 +198,7 @@ export function LevelCard() {
           '[data-rank-hero-badge]',
           {
             opacity: [0, 1],
-            duration: 240,
+            duration: 200,
             ease: 'outQuad',
           },
           0
@@ -206,11 +206,11 @@ export function LevelCard() {
         .add(
           '[data-rank-progress-pill]',
           {
-            scale: [0.7, 1],
+            scale: [0.8, 1],
             translateY: [6, 0],
-            ease: spring({ bounce: 0.35, duration: 520 }),
+            ease: spring({ bounce: 0.34, duration: 260 }),
           },
-          130
+          70
         )
         .add(
           '[data-rank-progress-pill]',
@@ -219,59 +219,59 @@ export function LevelCard() {
             duration: 200,
             ease: 'outQuad',
           },
-          130
+          70
         )
         .add(
           counter,
           {
             value: totalSessions,
-            duration: 760,
-            ease: 'outExpo',
+            duration: 300,
+            ease: 'outCubic',
             onUpdate: () => {
               if (sessionsEl) {
                 sessionsEl.textContent = String(Math.round(counter.value));
               }
             },
           },
-          80
+          40
         )
         .add(
           '[data-rank-progress-fill]',
           {
             scaleX: [0, 1],
-            duration: 820,
-            ease: 'outQuart',
+            duration: 300,
+            ease: 'outCubic',
           },
-          140
+          80
         )
         .add(
           '[data-rank-progress-glint]',
           {
             translateX: ['-110%', '220%'],
-            opacity: [0, 0.75, 0],
-            duration: 620,
-            ease: 'inOutSine',
+            opacity: [0, 0.7, 0],
+            duration: 300,
+            ease: 'outCubic',
           },
-          620
+          260
         )
         .add(
           '[data-rank-ladder-item]',
           {
-            translateY: [10, 0],
+            translateY: [8, 0],
             opacity: [0, 1],
-            duration: 420,
+            duration: 240,
             ease: 'outCubic',
-            delay: stagger(34, { from: activeIdx }),
+            delay: stagger(50, { from: activeIdx }),
           },
-          180
+          100
         )
         .add(
           '[data-rank-ladder-active]',
           {
-            scale: [0.88, 1],
-            ease: spring({ bounce: 0.38, duration: 560 }),
+            scale: [0.9, 1],
+            ease: spring({ bounce: 0.36, duration: 280 }),
           },
-          260
+          140
         );
 
       return () => {
