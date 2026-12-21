@@ -4,7 +4,12 @@ import { createScope } from 'animejs/scope';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useWorkouts, useRestDays, useExercises } from '@/lib/gym-store';
+import {
+  useWorkouts,
+  useWorkoutDates,
+  useRestDays,
+  useExercises,
+} from '@/lib/gym-store';
 import { Activity, Flame, Moon } from 'lucide-react';
 import { toast } from 'sonner';
 import { LevelCard } from './components/LevelCard';
@@ -18,8 +23,22 @@ function toISODate(d: Date) {
   return x.toISOString().slice(0, 10);
 }
 
+function shiftISODate(isoDate: string, deltaDays: number) {
+  const d = new Date(`${isoDate}T00:00:00`);
+  d.setDate(d.getDate() + deltaDays);
+  return toISODate(d);
+}
+
 export function DashboardPage() {
-  const { workouts, isLoading: isLoadingWorkouts } = useWorkouts();
+  // Captured once per mount so rendering (and the memos below) stay pure.
+  const [today] = useState(() => toISODate(new Date()));
+  const since30Days = useMemo(() => shiftISODate(today, -29), [today]);
+
+  const { workouts, isLoading: isLoadingWorkouts } = useWorkouts({
+    sinceDate: since30Days,
+  });
+  const { workoutDates: allWorkoutDates, isLoading: isLoadingDates } =
+    useWorkoutDates();
   const { exercises } = useExercises();
   const {
     restDays,
@@ -27,16 +46,14 @@ export function DashboardPage() {
     removeRestDay,
     isLoading: isLoadingRestDays,
   } = useRestDays();
-  const isLoading = isLoadingWorkouts || isLoadingRestDays;
+  const isLoading = isLoadingWorkouts || isLoadingDates || isLoadingRestDays;
 
   const [restOpen, setRestOpen] = useState(false);
   const streakCardRef = useRef<HTMLDivElement>(null);
   const streakCountRef = useRef<HTMLDivElement>(null);
-  // Captured once per mount so rendering (and the memos below) stay pure.
-  const [today] = useState(() => toISODate(new Date()));
   const workoutDates = useMemo(
-    () => new Set(workouts.map((w) => w.date)),
-    [workouts]
+    () => new Set(allWorkoutDates),
+    [allWorkoutDates]
   );
   const todayHasWorkout = workoutDates.has(today);
   const todayIsRest = useMemo(
@@ -45,9 +62,8 @@ export function DashboardPage() {
   );
 
   const { streak, sessions30, restCount30, days } = useMemo(() => {
-    const woSet = new Set(workouts.map((w) => w.date));
     const restSet = new Set(restDays.map((r) => r.date));
-    const activeSet = new Set([...woSet, ...restSet]);
+    const activeSet = new Set([...workoutDates, ...restSet]);
 
     // Streak: workout OR rest day counts. Toleransi: kalau hari ini kosong, mulai dari kemarin.
     let streak = 0;
@@ -80,7 +96,7 @@ export function DashboardPage() {
     }
 
     return { streak, sessions30, restCount30, days };
-  }, [workouts, restDays, today]);
+  }, [workouts, workoutDates, restDays, today]);
 
   const maxCount = Math.max(1, ...days.map((d) => d.count));
 
@@ -268,7 +284,7 @@ export function DashboardPage() {
 
       <LevelCard />
 
-      <MuscleBalanceCard />
+      <MuscleBalanceCard sinceDate={since30Days} />
 
       {/* 30-day velocity */}
       <Card className="surface border-border/60 p-5 sm:p-6">

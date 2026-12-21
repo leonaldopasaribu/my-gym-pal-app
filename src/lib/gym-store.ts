@@ -36,6 +36,7 @@ export const WORKOUTS_PAGE_SIZE = 1000;
 const EMPTY_EXERCISES: Exercise[] = [];
 const EMPTY_WORKOUTS: WorkoutEntry[] = [];
 const EMPTY_REST_DAYS: RestDay[] = [];
+const EMPTY_DATES: string[] = [];
 
 interface DbExercise {
   id: string;
@@ -245,21 +246,28 @@ export function useExercises() {
 
 interface UseWorkoutsOptions {
   limit?: number;
+  sinceDate?: string;
 }
 
 export async function fetchWorkouts(
   userId: string,
-  limit?: number
+  limit?: number,
+  sinceDate?: string
 ): Promise<WorkoutEntry[]> {
   if (limit !== undefined && limit <= WORKOUTS_PAGE_SIZE) {
-    const { data, error } = await supabase
+    let query = supabase
       .from('workouts')
       .select('*')
       .eq('user_id', userId)
       .order('date', { ascending: false })
       .order('created_at', { ascending: false })
-      .order('id', { ascending: false })
-      .limit(limit);
+      .order('id', { ascending: false });
+
+    if (sinceDate) {
+      query = query.gte('date', sinceDate);
+    }
+
+    const { data, error } = await query.limit(limit);
     if (error || !data) return [];
     return (data as unknown as DbWorkout[]).map(fromDbWo);
   }
@@ -275,14 +283,19 @@ export async function fetchWorkouts(
         : WORKOUTS_PAGE_SIZE;
     if (batchSize <= 0) break;
 
-    const { data, error } = await supabase
+    let query = supabase
       .from('workouts')
       .select('*')
       .eq('user_id', userId)
       .order('date', { ascending: false })
       .order('created_at', { ascending: false })
-      .order('id', { ascending: false })
-      .range(from, from + batchSize - 1);
+      .order('id', { ascending: false });
+
+    if (sinceDate) {
+      query = query.gte('date', sinceDate);
+    }
+
+    const { data, error } = await query.range(from, from + batchSize - 1);
 
     if (error || !data || data.length === 0) break;
 
@@ -293,6 +306,47 @@ export async function fetchWorkouts(
   }
 
   return allRows.map(fromDbWo);
+}
+
+export async function fetchWorkoutDates(userId: string): Promise<string[]> {
+  const dates = new Set<string>();
+  let from = 0;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from('workouts')
+      .select('date')
+      .eq('user_id', userId)
+      .order('date', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, from + WORKOUTS_PAGE_SIZE - 1);
+
+    if (error || !data || data.length === 0) break;
+    for (const row of data as { date: string }[]) {
+      dates.add(row.date);
+    }
+    if (data.length < WORKOUTS_PAGE_SIZE) break;
+    from += data.length;
+  }
+
+  return Array.from(dates);
+}
+
+export function useWorkoutDates() {
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+
+  const { data: workoutDates = EMPTY_DATES, isLoading } = useQuery({
+    queryKey: ['workout-dates', userId] as const,
+    queryFn: () => fetchWorkoutDates(userId!),
+    enabled: Boolean(userId),
+    staleTime: STORE_STALE_TIME,
+  });
+
+  return {
+    workoutDates,
+    isLoading: Boolean(userId) && isLoading,
+  };
 }
 
 export async function fetchWorkoutCount(userId: string): Promise<number> {
@@ -325,18 +379,21 @@ export function useWorkoutCount() {
 export function useWorkouts(options: UseWorkoutsOptions = {}) {
   const { user } = useAuth();
   const userId = user?.id ?? null;
-  const { limit } = options;
+  const { limit, sinceDate } = options;
   const queryClient = useQueryClient();
 
   const { data: items = EMPTY_WORKOUTS, isLoading } = useQuery({
-    queryKey: ['workouts', userId, limit ?? null] as const,
-    queryFn: () => fetchWorkouts(userId!, limit),
+    queryKey: ['workouts', userId, limit ?? null, sinceDate ?? null] as const,
+    queryFn: () => fetchWorkouts(userId!, limit, sinceDate),
     enabled: Boolean(userId),
     staleTime: STORE_STALE_TIME,
   });
 
   const invalidateWorkouts = async (includeCount = false) => {
     await queryClient.invalidateQueries({ queryKey: ['workouts', userId] });
+    await queryClient.invalidateQueries({
+      queryKey: ['workout-dates', userId],
+    });
     if (includeCount) {
       await queryClient.invalidateQueries({
         queryKey: ['workout-count', userId],

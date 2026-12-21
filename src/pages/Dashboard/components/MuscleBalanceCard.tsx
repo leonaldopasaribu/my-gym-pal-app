@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { useWorkouts, useExercises } from '@/lib/gym-store';
 import { Activity } from 'lucide-react';
@@ -35,27 +35,31 @@ const LEG_MUSCLES: MuscleGroup[] = ['Legs', 'Glutes'];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function getLast30Days(): Set<string> {
-  const s = new Set<string>();
-  for (let i = 0; i < 30; i++) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-    s.add(d.toISOString().slice(0, 10));
-  }
-  return s;
+function getDefaultSinceDate(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 29);
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export function MuscleBalanceCard() {
-  const { workouts, isLoading: isLoadingWorkouts } = useWorkouts();
+interface MuscleBalanceCardProps {
+  sinceDate?: string;
+}
+
+export function MuscleBalanceCard({ sinceDate }: MuscleBalanceCardProps) {
+  const [defaultSinceDate] = useState(getDefaultSinceDate);
+  const effectiveSinceDate = sinceDate ?? defaultSinceDate;
+
+  const { workouts, isLoading: isLoadingWorkouts } = useWorkouts({
+    sinceDate: effectiveSinceDate,
+  });
   const { exercises, isLoading: isLoadingExercises } = useExercises();
   const isLoading = isLoadingWorkouts || isLoadingExercises;
 
   const { rows, insight } = useMemo(() => {
-    const last30 = getLast30Days();
-    const recentWorkouts = workouts.filter((w) => last30.has(w.date));
+    const recentWorkouts = workouts.filter((w) => w.date >= effectiveSinceDate);
 
     const exMap = new Map<string, MuscleGroup>();
     exercises.forEach((e) => exMap.set(e.id, e.muscleGroup));
@@ -120,7 +124,7 @@ export function MuscleBalanceCard() {
     }
 
     return { rows, insight };
-  }, [workouts, exercises]);
+  }, [workouts, exercises, effectiveSinceDate]);
 
   // ── Render ────────────────────────────────────────────────────────────────
 
