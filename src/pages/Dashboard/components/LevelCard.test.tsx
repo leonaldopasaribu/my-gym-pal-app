@@ -63,7 +63,7 @@ describe('LevelCard', () => {
     expect(screen.getByText('35 sessions to go')).toBeInTheDocument();
   });
 
-  it('should display total sessions beyond 1000 with Olympian rank when user surpasses 1000 sessions', () => {
+  it('should display Olympian progress toward Titan when user has between 1000 and 1499 sessions', () => {
     mockMatchMedia(true);
     mockUseWorkoutCount.mockReturnValue({
       totalSessions: 1245,
@@ -76,6 +76,23 @@ describe('LevelCard', () => {
       screen.getByRole('heading', { name: 'Olympian' })
     ).toBeInTheDocument();
     expect(screen.getByText('1245')).toBeInTheDocument();
+    expect(screen.getByText('255 sessions to go')).toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: 'Progress toward Titan rank' })
+    ).toHaveAttribute('aria-valuenow', '49');
+  });
+
+  it('should display Titan max rank when user reaches 1500 sessions or more', () => {
+    mockMatchMedia(true);
+    mockUseWorkoutCount.mockReturnValue({
+      totalSessions: 1600,
+      isLoading: false,
+    });
+
+    render(<LevelCard />);
+
+    expect(screen.getByRole('heading', { name: 'Titan' })).toBeInTheDocument();
+    expect(screen.getByText('1600')).toBeInTheDocument();
     expect(screen.getByText('MAX')).toBeInTheDocument();
     expect(screen.getByText('Max Rank Achieved')).toBeInTheDocument();
   });

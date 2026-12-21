@@ -9,7 +9,7 @@ A modern, responsive gym tracking and progressive overload PWA built with React,
 - 🏃 **Cardio Support** - Track duration, distance, and speed for cardio exercises
 - 🧠 **AI Coach** - Context-aware coaching with plateau detection and personalized guidance
 - 🎯 **Muscle Balance Dashboard** - Visualize training balance across muscle groups with per-category color coding
-- 🏆 **Level & Rank System** - 11-tier progression system (Noob → Olympian) with animated progress tracking
+- 🏆 **Level & Rank System** - 12-tier progression system (Noob → Titan) with animated progress tracking
 - 📤 **Shareable Workout Cards** - Export workout summaries as PNG images
 - 📱 **Installable PWA** - Fully responsive with offline-friendly, app-like experience on mobile and desktop
 - 🎨 **Mono+ Light Theme** - Space Grotesk + JetBrains Mono, clean whites, glass surfaces

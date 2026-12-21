@@ -93,8 +93,15 @@ const TIERS: readonly RankTier[] = [
     id: 'olympia',
     label: 'Olympian',
     min: 1000,
-    max: Infinity,
+    max: 1499,
     description: 'The ultimate peak. Pantheon of gods.',
+  },
+  {
+    id: 'titan',
+    label: 'Titan',
+    min: 1500,
+    max: Infinity,
+    description: 'Beyond mortal limits. Built like a force of nature.',
   },
 ];
 

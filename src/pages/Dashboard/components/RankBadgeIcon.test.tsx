@@ -14,6 +14,7 @@ const ALL_TIERS: RankTierId[] = [
   'legend',
   'goat',
   'olympia',
+  'titan',
 ];
 
 describe('RankBadgeIcon', () => {
