@@ -40,6 +40,7 @@ A modern, responsive gym tracking and progressive overload PWA built with React,
 - **Forms:** [React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/) validation
 - **Routing:** [React Router](https://reactrouter.com/)
 - **Charts:** [Recharts](https://recharts.org/)
+- **Animations:** [Anime.js](https://animejs.com/) - Motion timelines, spring physics, and SVG drawing
 - **PWA:** [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) with Workbox
 - **Testing:** [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/)
 - **Package Manager:** npm / pnpm
@@ -159,6 +160,7 @@ Make sure to configure the same environment variables (`VITE_SUPABASE_URL`, `VIT
 - [TanStack Query Documentation](https://tanstack.com/query/latest) - Learn about data fetching
 - [Tailwind CSS](https://tailwindcss.com/docs) - Utility-first CSS framework
 - [shadcn/ui](https://ui.shadcn.com/docs) - Component library docs
+- [Anime.js Documentation](https://animejs.com/) - JavaScript animation engine
 
 ## 🤝 Contributing
 

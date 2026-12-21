@@ -201,7 +201,7 @@ const Index = () => {
             <div className="bg-primary/40 absolute inset-0 animate-ping rounded-full opacity-20" />
             <NavLink
               to={ROUTE_URL.AI_COACH}
-              className="group from-primary via-primary to-primary/80 text-primary-foreground relative grid h-14 w-14 place-items-center rounded-full bg-linear-to-br shadow-[0_8px_24px_-4px_hsl(var(--primary)/0.35)] transition-all hover:scale-110 active:scale-90"
+              className="press-spring group from-primary via-primary to-primary/80 text-primary-foreground relative grid h-14 w-14 place-items-center rounded-full bg-linear-to-br shadow-[0_8px_24px_-4px_hsl(var(--primary)/0.35)] hover:scale-105"
               aria-label="Open AI Coach"
             >
               <div className="border-primary-foreground/20 group-hover:border-primary-foreground/40 absolute inset-0 rounded-full border-2 transition-colors" />
@@ -292,7 +292,7 @@ const Index = () => {
             <NavLink
               to={ROUTE_URL.WORKOUT_LOGGER}
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="from-primary/60 via-primary to-primary relative flex h-14 w-14 items-center justify-center rounded-full bg-linear-to-br p-1.25 shadow-[0_8px_20px_-4px_hsl(var(--primary)/0.35)] transition-all duration-200 hover:-translate-y-1 active:scale-95"
+              className="press-spring from-primary/60 via-primary to-primary relative flex h-14 w-14 items-center justify-center rounded-full bg-linear-to-br p-1.25 shadow-[0_8px_20px_-4px_hsl(var(--primary)/0.35)] hover:-translate-y-0.5"
               aria-label="Log workout"
             >
               {/* Badan tombol solid di dalam ring */}

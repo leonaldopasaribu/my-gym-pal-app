@@ -145,7 +145,7 @@ export function ExercisePicker({
             type="button"
             className={cn(
               'flex h-12 w-full items-center justify-between gap-3 overflow-hidden rounded-xl border px-4 transition-all',
-              'active:scale-[0.98]',
+              'press-spring',
               selectedEx
                 ? 'border-primary/40 bg-primary/10 text-foreground hover:border-primary/60'
                 : 'border-border/60 bg-secondary/40 text-muted-foreground hover:border-primary/40'
@@ -276,7 +276,7 @@ function ExerciseRow({
       type="button"
       onClick={onSelect}
       className={cn(
-        'flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left transition-all active:scale-[0.98]',
+        'press-spring flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left',
         isActive
           ? 'border-primary/50 bg-primary/15 text-foreground'
           : 'border-border/60 bg-secondary/40 hover:border-primary/40 hover:bg-primary/5'

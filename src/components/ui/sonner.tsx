@@ -36,9 +36,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
           description:
             'text-[11px] leading-snug font-normal text-zinc-300 dark:text-zinc-600',
           actionButton:
-            'ml-1 shrink-0 cursor-pointer rounded-full bg-white px-3 py-1 text-xs font-semibold text-zinc-950 transition-all hover:bg-zinc-200 active:scale-95 dark:bg-zinc-950 dark:text-zinc-50 dark:hover:bg-zinc-800',
+            'press-spring ml-1 shrink-0 cursor-pointer rounded-full bg-white px-3 py-1 text-xs font-semibold text-zinc-950 hover:bg-zinc-200 dark:bg-zinc-950 dark:text-zinc-50 dark:hover:bg-zinc-800',
           cancelButton:
-            'shrink-0 cursor-pointer rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-zinc-100 transition-all hover:bg-white/25 active:scale-95 dark:bg-black/10 dark:text-zinc-900 dark:hover:bg-black/15',
+            'press-spring shrink-0 cursor-pointer rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-zinc-100 hover:bg-white/25 dark:bg-black/10 dark:text-zinc-900 dark:hover:bg-black/15',
         },
       }}
       {...props}

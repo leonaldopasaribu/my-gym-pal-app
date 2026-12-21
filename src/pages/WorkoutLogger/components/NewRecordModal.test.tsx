@@ -65,4 +65,24 @@ describe('NewRecordModal', () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('should render trophy replay button and preserve final weight when clicking replay', () => {
+    const record: NewWeightRecord = {
+      exerciseName: 'Bench Press',
+      muscleGroup: 'Chest',
+      previousWeight: 10,
+      newWeight: 22.5,
+      improvement: 12.5,
+      bestReps: 6,
+    };
+    render(<NewRecordModal record={record} onClose={vi.fn()} />);
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /replay personal record celebration/i,
+      })
+    );
+
+    expect(screen.getByText('22.5kg')).toBeInTheDocument();
+  });
 });

@@ -724,7 +724,7 @@ ATURAN FORMAT:
             type="button"
             disabled={isLoading}
             onClick={() => handleSend('Exercise mana yang lagi plateau?')}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/12 px-3 py-1 font-mono text-[11px] font-medium text-amber-700 transition-all hover:bg-amber-500/20 active:scale-95 disabled:opacity-50 dark:text-amber-300"
+            className="press-spring inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/12 px-3 py-1 font-mono text-[11px] font-medium text-amber-700 hover:bg-amber-500/20 disabled:opacity-50 dark:text-amber-300"
           >
             <AlertTriangle className="h-3 w-3" aria-hidden="true" />
             {plateauCount} plateau
@@ -820,7 +820,7 @@ ATURAN FORMAT:
                   key={prompt}
                   type="button"
                   onClick={() => handleSend(prompt)}
-                  className="group border-border/60 bg-card/80 hover:border-foreground/30 hover:bg-card flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 text-left transition-all duration-150 active:scale-[0.98]"
+                  className="press-spring group border-border/60 bg-card/80 hover:border-foreground/30 hover:bg-card flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 text-left"
                 >
                   <span className="bg-secondary text-foreground group-hover:bg-foreground group-hover:text-background grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors">
                     <Icon className="h-4 w-4" aria-hidden="true" />

@@ -194,7 +194,7 @@ export function MuscleBalanceCard() {
               </div>
               <div className="border-border/30 relative h-2 flex-1 overflow-hidden rounded-full border">
                 <div
-                  className="absolute inset-y-0 left-0 rounded-full transition-all duration-500"
+                  className="absolute inset-y-0 left-0 rounded-full transition-all duration-300 ease-out"
                   style={{ width: `${barW}%`, backgroundColor: r.color }}
                 />
               </div>

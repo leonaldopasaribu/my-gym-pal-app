@@ -74,7 +74,7 @@ export function DatePicker({
             setOpen(false);
           }}
           className={cn(
-            'rounded-full border px-3 py-1.5 text-xs font-medium transition-all active:scale-95',
+            'press-spring rounded-full border px-3 py-1.5 text-xs font-medium',
             value === p.iso
               ? 'border-primary bg-primary text-primary-foreground'
               : 'border-border/60 bg-secondary/40 hover:border-primary/50'

@@ -1,5 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { animate } from 'animejs/animation';
+import { spring } from 'animejs/easings/spring';
+import { createScope } from 'animejs/scope';
+import { createDrawable } from 'animejs/svg';
+import { createTimeline } from 'animejs/timeline';
+import { stagger } from 'animejs/utils';
 import {
   Activity,
   ArrowLeft,
@@ -53,6 +59,24 @@ const GENDER_PORTRAITS: Record<Gender, string> = {
   female: '/images/onboarding/gender-female.jpg',
 };
 
+const OUTRO_PARTICLES = [
+  { x: 0, y: -56, size: 6 },
+  { x: 42, y: -40, size: 5 },
+  { x: 58, y: 0, size: 6 },
+  { x: 42, y: 40, size: 5 },
+  { x: 0, y: 56, size: 5 },
+  { x: -42, y: 40, size: 6 },
+  { x: -58, y: 0, size: 5 },
+  { x: -42, y: -40, size: 6 },
+] as const;
+
+function supportsSvgDrawable(): boolean {
+  return (
+    typeof SVGGeometryElement !== 'undefined' &&
+    typeof SVGGeometryElement.prototype.getTotalLength === 'function'
+  );
+}
+
 function SelectionBadge({
   selected,
   onPhoto = false,
@@ -60,17 +84,51 @@ function SelectionBadge({
   selected: boolean;
   onPhoto?: boolean;
 }) {
+  const badgeRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!selected || !badgeRef.current) return;
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    const scope = createScope({ root: badgeRef }).add(() => {
+      animate(badgeRef.current!, {
+        scale: [0.76, 1],
+        ease: spring({ bounce: 0.42, duration: 260 }),
+      });
+
+      if (supportsSvgDrawable()) {
+        const strokeTargets = badgeRef.current?.querySelectorAll(
+          'path, polyline, line'
+        );
+        if (strokeTargets && strokeTargets.length > 0) {
+          animate(createDrawable(strokeTargets), {
+            draw: '0 1',
+            duration: 220,
+            ease: 'outCubic',
+          });
+        }
+      }
+    });
+
+    return () => scope.revert();
+  }, [selected]);
+
   return (
     <span
+      ref={badgeRef}
       aria-hidden="true"
       className={cn(
-        'grid h-6 w-6 shrink-0 place-items-center rounded-full border-[1.5px] transition-all duration-200',
+        'grid h-6 w-6 shrink-0 place-items-center rounded-full border-[1.5px] transition-colors duration-200',
         onPhoto
           ? selected
-            ? 'scale-105 border-zinc-950 bg-zinc-950 text-white shadow-xs'
+            ? 'border-zinc-950 bg-zinc-950 text-white shadow-xs'
             : 'border-zinc-900/55 bg-white/80 text-transparent backdrop-blur-xs'
           : selected
-            ? 'border-foreground bg-foreground text-background scale-105'
+            ? 'border-foreground bg-foreground text-background'
             : 'border-foreground/50 bg-transparent text-transparent'
       )}
     >
@@ -107,6 +165,9 @@ export function OnboardingWizard({
   const [heightUnit, setHeightUnit] = useState<HeightUnit>('cm');
   const [stepHint, setStepHint] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const dialogCardRef = useRef<HTMLDivElement>(null);
+  const directionRef = useRef<1 | -1>(1);
+  const isOutro = step > TOTAL_STEPS;
 
   // Lock page scroll while full-screen onboarding is open
   useEffect(() => {
@@ -118,6 +179,148 @@ export function OnboardingWizard({
     };
   }, [open]);
 
+  // Anime.js step transitions and outro celebration choreography
+  useEffect(() => {
+    if (!open || !dialogCardRef.current) return;
+    const cardEl = dialogCardRef.current;
+    const supportsMatchMedia =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function';
+
+    const scope = createScope({
+      root: dialogCardRef,
+      mediaQueries: supportsMatchMedia
+        ? { reduceMotion: '(prefers-reduced-motion: reduce)' }
+        : undefined,
+    }).add((self) => {
+      if (self?.matches.reduceMotion) return;
+
+      if (!isOutro) {
+        const slideFrom = directionRef.current * 16;
+        const tl = createTimeline();
+
+        tl.add(
+          '[data-onboarding-step]',
+          {
+            translateX: [slideFrom, 0],
+            opacity: [0, 1],
+            duration: 240,
+            ease: 'outCubic',
+          },
+          0
+        );
+
+        if (cardEl.querySelector('[data-onboarding-segment-active]')) {
+          tl.add(
+            '[data-onboarding-segment-active]',
+            {
+              scaleX: [0.5, 1],
+              duration: 260,
+              ease: 'outCubic',
+            },
+            0
+          );
+        }
+
+        if (cardEl.querySelector('[data-onboarding-option]')) {
+          tl.add(
+            '[data-onboarding-option]',
+            {
+              translateY: [10, 0],
+              opacity: [0, 1],
+              duration: 240,
+              ease: 'outCubic',
+              delay: stagger(50),
+            },
+            40
+          );
+        }
+        return;
+      }
+
+      const tl = createTimeline();
+
+      tl.add(
+        '[data-outro-trophy]',
+        {
+          scale: [0.72, 1],
+          rotate: [-8, 0],
+          ease: spring({ bounce: 0.42, duration: 300 }),
+        },
+        0
+      )
+        .add(
+          '[data-outro-trophy]',
+          {
+            opacity: [0, 1],
+            duration: 200,
+            ease: 'outQuad',
+          },
+          0
+        )
+        .call(() => {
+          const particles = cardEl.querySelectorAll<HTMLElement>(
+            '[data-outro-particle]'
+          );
+          particles.forEach((el, index) => {
+            const spec = OUTRO_PARTICLES[index % OUTRO_PARTICLES.length];
+            animate(el, {
+              translateX: [0, spec.x],
+              translateY: [0, spec.y],
+              scale: [0.4, 1.1, 0],
+              opacity: [0, 1, 0],
+              duration: 300,
+              delay: index * 16,
+              ease: 'outCubic',
+            });
+          });
+        }, 30)
+        .add(
+          '[data-outro-check]',
+          {
+            scale: [0, 1],
+            ease: spring({ bounce: 0.44, duration: 260 }),
+          },
+          90
+        )
+        .call(() => {
+          if (!supportsSvgDrawable()) return;
+          const checkPaths = cardEl.querySelectorAll(
+            '[data-outro-check] path, [data-outro-check] polyline'
+          );
+          if (checkPaths.length > 0) {
+            animate(createDrawable(checkPaths), {
+              draw: '0 1',
+              duration: 220,
+              ease: 'outCubic',
+            });
+          }
+        }, 120)
+        .add(
+          '[data-outro-copy]',
+          {
+            translateY: [8, 0],
+            opacity: [0, 1],
+            duration: 240,
+            ease: 'outCubic',
+          },
+          110
+        )
+        .add(
+          '[data-outro-stat]',
+          {
+            translateY: [10, 0],
+            opacity: [0, 1],
+            duration: 240,
+            ease: 'outCubic',
+            delay: stagger(50),
+          },
+          150
+        );
+    });
+
+    return () => scope.revert();
+  }, [open, step, isOutro]);
+
   if (!open) return null;
 
   const age = calculateAge(birthDate);
@@ -125,6 +328,7 @@ export function OnboardingWizard({
 
   const handleBack = () => {
     setStepHint(null);
+    directionRef.current = -1;
     setStep((prev) => Math.max(1, prev - 1));
   };
 
@@ -143,6 +347,7 @@ export function OnboardingWizard({
     }
 
     if (step < TOTAL_STEPS) {
+      directionRef.current = 1;
       setStep((prev) => prev + 1);
       return;
     }
@@ -157,6 +362,7 @@ export function OnboardingWizard({
         fitnessGoal,
         markOnboardingComplete: true,
       });
+      directionRef.current = 1;
       setStep(TOTAL_STEPS + 1);
     } catch (error) {
       toast.error(
@@ -182,8 +388,6 @@ export function OnboardingWizard({
     onClose();
   };
 
-  const isOutro = step > TOTAL_STEPS;
-
   const modal = (
     <div
       role="dialog"
@@ -191,7 +395,10 @@ export function OnboardingWizard({
       aria-labelledby="onboarding-step-title"
       className="bg-background/95 fixed inset-0 z-[70] flex h-dvh w-screen items-center justify-center p-0 backdrop-blur-md sm:p-6"
     >
-      <div className="bg-secondary/50 sm:border-border/60 relative flex h-full w-full flex-col overflow-hidden sm:h-auto sm:max-h-[90dvh] sm:max-w-md sm:rounded-[32px] sm:border sm:shadow-2xl">
+      <div
+        ref={dialogCardRef}
+        className="bg-secondary/50 sm:border-border/60 relative flex h-full w-full flex-col overflow-hidden sm:h-auto sm:max-h-[90dvh] sm:max-w-md sm:rounded-[32px] sm:border sm:shadow-2xl"
+      >
         {/* Top bar: 5-segment progress bar + skip/close */}
         <div className="flex shrink-0 items-center gap-3 px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-2 sm:pt-6">
           {!isOutro ? (
@@ -210,8 +417,9 @@ export function OnboardingWizard({
                 return (
                   <span
                     key={segmentStep}
+                    data-onboarding-segment-active={isActive ? '' : undefined}
                     className={cn(
-                      'flex-1 rounded-full transition-all duration-300',
+                      'flex-1 origin-left rounded-full transition-colors duration-300',
                       isActive
                         ? 'bg-foreground h-1.5'
                         : isCompleted
@@ -245,7 +453,11 @@ export function OnboardingWizard({
 
         {/* Main scrollable step content */}
         <div className="flex-1 overflow-y-auto px-6 pt-4 pb-4">
-          <div key={step} className="animate-fade-up flex min-h-full flex-col">
+          <div
+            key={step}
+            data-onboarding-step
+            className="flex min-h-full flex-col"
+          >
             {step === 1 && (
               <div className="flex flex-1 flex-col items-center">
                 <h2
@@ -273,12 +485,13 @@ export function OnboardingWizard({
                         type="button"
                         role="radio"
                         aria-checked={selected}
+                        data-onboarding-option
                         onClick={() => {
                           setGender(option.value);
                           setStepHint(null);
                         }}
                         className={cn(
-                          'bg-card group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border-[1.5px] transition-all duration-200 active:scale-[0.98]',
+                          'bg-card press-spring group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border-[1.5px]',
                           selected
                             ? 'border-foreground shadow-md'
                             : 'border-border/70 hover:border-foreground/40'
@@ -415,12 +628,13 @@ export function OnboardingWizard({
                         type="button"
                         role="radio"
                         aria-checked={selected}
+                        data-onboarding-option
                         onClick={() => {
                           setFitnessGoal(option.value);
                           setStepHint(null);
                         }}
                         className={cn(
-                          'bg-card flex w-full cursor-pointer items-center gap-3.5 rounded-2xl border-[1.5px] p-4 text-left transition-all duration-200 active:scale-[0.99]',
+                          'bg-card press-spring flex w-full cursor-pointer items-center gap-3.5 rounded-2xl border-[1.5px] p-4 text-left',
                           selected
                             ? 'border-foreground shadow-md'
                             : 'border-border/70 hover:border-foreground/40'
@@ -460,12 +674,27 @@ export function OnboardingWizard({
                     aria-hidden="true"
                     className="absolute h-28 w-28 rounded-full bg-amber-400/20 blur-2xl"
                   />
-                  <div className="border-border/60 bg-card relative grid h-24 w-24 place-items-center rounded-3xl border shadow-md">
+                  {OUTRO_PARTICLES.map((particle, idx) => (
+                    <span
+                      key={idx}
+                      aria-hidden="true"
+                      data-outro-particle
+                      className="pointer-events-none absolute rounded-full bg-amber-500 opacity-0"
+                      style={{ width: particle.size, height: particle.size }}
+                    />
+                  ))}
+                  <div
+                    data-outro-trophy
+                    className="border-border/60 bg-card relative grid h-24 w-24 place-items-center rounded-3xl border shadow-md"
+                  >
                     <Trophy
                       className="h-11 w-11 text-amber-500"
                       aria-hidden="true"
                     />
-                    <span className="border-background bg-foreground text-background absolute -top-2.5 -right-2.5 grid h-8 w-8 place-items-center rounded-full border-2 shadow-sm">
+                    <span
+                      data-outro-check
+                      className="border-background bg-foreground text-background absolute -top-2.5 -right-2.5 grid h-8 w-8 place-items-center rounded-full border-2 shadow-sm"
+                    >
                       <Check
                         className="h-4 w-4 stroke-[2.75]"
                         aria-hidden="true"
@@ -474,19 +703,21 @@ export function OnboardingWizard({
                   </div>
                 </div>
 
-                <h2
-                  id="onboarding-step-title"
-                  className="font-display text-2xl font-bold tracking-tight"
-                >
-                  Congratulations
-                </h2>
-                <p className="text-muted-foreground mt-2 max-w-xs text-sm">
-                  Your body profile is ready. You can update these anytime from
-                  Profile.
-                </p>
+                <div data-outro-copy>
+                  <h2
+                    id="onboarding-step-title"
+                    className="font-display text-2xl font-bold tracking-tight"
+                  >
+                    Congratulations
+                  </h2>
+                  <p className="text-muted-foreground mt-2 max-w-xs text-sm">
+                    Your body profile is ready. You can update these anytime
+                    from Profile.
+                  </p>
+                </div>
 
                 <div className="border-border/60 bg-card mt-6 grid w-full grid-cols-2 gap-2.5 rounded-2xl border p-4 text-left">
-                  <div>
+                  <div data-outro-stat>
                     <p className="text-muted-foreground font-mono text-[10px] uppercase">
                       Profile
                     </p>
@@ -495,7 +726,7 @@ export function OnboardingWizard({
                       {age !== null ? ` · ${age}y` : ''}
                     </p>
                   </div>
-                  <div>
+                  <div data-outro-stat>
                     <p className="text-muted-foreground font-mono text-[10px] uppercase">
                       Body Stats
                     </p>
@@ -503,7 +734,7 @@ export function OnboardingWizard({
                       {weightKg.toFixed(1)} kg · {Math.round(heightCm)} cm
                     </p>
                   </div>
-                  <div>
+                  <div data-outro-stat>
                     <p className="text-muted-foreground font-mono text-[10px] uppercase">
                       BMI
                     </p>
@@ -511,7 +742,7 @@ export function OnboardingWizard({
                       {bmi ? `${bmi.value.toFixed(1)} · ${bmi.label}` : '—'}
                     </p>
                   </div>
-                  <div>
+                  <div data-outro-stat>
                     <p className="text-muted-foreground font-mono text-[10px] uppercase">
                       Goal
                     </p>

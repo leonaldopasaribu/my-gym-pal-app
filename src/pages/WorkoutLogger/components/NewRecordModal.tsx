@@ -1,3 +1,8 @@
+import { useEffect, useRef } from 'react';
+import { animate } from 'animejs/animation';
+import { spring } from 'animejs/easings/spring';
+import { createScope, type Scope } from 'animejs/scope';
+import { createTimeline } from 'animejs/timeline';
 import { ArrowRight, Sparkles, TrendingUp, Trophy } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -15,7 +20,220 @@ export interface NewRecordModalProps {
   onClose: () => void;
 }
 
+const BURST_PARTICLES = [
+  { x: 0, y: -44, size: 6 },
+  { x: 32, y: -30, size: 5 },
+  { x: 46, y: 0, size: 6 },
+  { x: 32, y: 30, size: 5 },
+  { x: 0, y: 44, size: 5 },
+  { x: -32, y: 30, size: 6 },
+  { x: -46, y: 0, size: 5 },
+  { x: -32, y: -30, size: 6 },
+] as const;
+
+function formatAnimatedWeight(value: number, decimals: number): string {
+  const factor = 10 ** decimals;
+  const rounded = Math.round(value * factor) / factor;
+  return `${decimals > 0 ? rounded.toFixed(decimals) : Math.round(rounded)}kg`;
+}
+
 export function NewRecordModal({ record, onClose }: NewRecordModalProps) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const newWeightRef = useRef<HTMLDivElement>(null);
+  const scopeRef = useRef<Scope | null>(null);
+
+  useEffect(() => {
+    if (!record || !contentRef.current) return;
+    const weightEl = newWeightRef.current;
+    const supportsMatchMedia =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function';
+    const decimals =
+      Number.isInteger(record.newWeight) &&
+      Number.isInteger(record.previousWeight)
+        ? 0
+        : 1;
+
+    const triggerBurst = () => {
+      animate('[data-pr-ring]', {
+        scale: [0.85, 1.55],
+        opacity: [0.65, 0],
+        duration: 300,
+        ease: 'outCubic',
+      });
+
+      const particles =
+        contentRef.current?.querySelectorAll<HTMLElement>('[data-pr-particle]');
+      particles?.forEach((el, index) => {
+        const spec = BURST_PARTICLES[index % BURST_PARTICLES.length];
+        animate(el, {
+          translateX: [0, spec.x],
+          translateY: [0, spec.y],
+          scale: [0.4, 1.1, 0],
+          opacity: [0, 1, 0],
+          duration: 300,
+          delay: index * 16,
+          ease: 'outCubic',
+        });
+      });
+    };
+
+    const scope = createScope({
+      root: contentRef,
+      mediaQueries: supportsMatchMedia
+        ? { reduceMotion: '(prefers-reduced-motion: reduce)' }
+        : undefined,
+    }).add((self) => {
+      const reduceMotion = Boolean(self?.matches.reduceMotion);
+
+      self?.add('celebrate', () => {
+        if (reduceMotion) return;
+        animate('[data-pr-trophy]', {
+          scale: [0.96, 1.1, 1],
+          rotate: [0, -8, 5, 0],
+          ease: spring({ bounce: 0.44, duration: 280 }),
+        });
+        triggerBurst();
+      });
+
+      if (reduceMotion) {
+        if (weightEl) {
+          weightEl.textContent = `${record.newWeight}kg`;
+        }
+        return;
+      }
+
+      const counter = { value: record.previousWeight };
+      const tl = createTimeline();
+
+      tl.add(
+        '[data-pr-trophy]',
+        {
+          scale: [0.72, 1],
+          rotate: [-10, 0],
+          ease: spring({ bounce: 0.42, duration: 300 }),
+        },
+        0
+      )
+        .add(
+          '[data-pr-trophy]',
+          {
+            opacity: [0, 1],
+            duration: 200,
+            ease: 'outQuad',
+          },
+          0
+        )
+        .call(triggerBurst, 30)
+        .add(
+          '[data-pr-sparkle]',
+          {
+            scale: [0, 1],
+            rotate: [-35, 0],
+            ease: spring({ bounce: 0.44, duration: 260 }),
+          },
+          80
+        )
+        .add(
+          '[data-pr-badge]',
+          {
+            translateY: [8, 0],
+            opacity: [0, 1],
+            duration: 220,
+            ease: 'outCubic',
+          },
+          60
+        )
+        .add(
+          '[data-pr-header]',
+          {
+            translateY: [8, 0],
+            opacity: [0, 1],
+            duration: 240,
+            ease: 'outCubic',
+          },
+          100
+        )
+        .add(
+          '[data-pr-prev]',
+          {
+            translateX: [-8, 0],
+            opacity: [0, 1],
+            duration: 220,
+            ease: 'outCubic',
+          },
+          130
+        )
+        .add(
+          '[data-pr-delta]',
+          {
+            scale: [0.75, 1],
+            ease: spring({ bounce: 0.4, duration: 260 }),
+          },
+          170
+        )
+        .add(
+          '[data-pr-delta]',
+          {
+            opacity: [0, 1],
+            duration: 200,
+            ease: 'outQuad',
+          },
+          170
+        )
+        .add(
+          '[data-pr-new]',
+          {
+            scale: [0.88, 1],
+            ease: spring({ bounce: 0.38, duration: 280 }),
+          },
+          200
+        )
+        .add(
+          '[data-pr-new]',
+          {
+            opacity: [0, 1],
+            duration: 200,
+            ease: 'outQuad',
+          },
+          200
+        )
+        .add(
+          counter,
+          {
+            value: [record.previousWeight, record.newWeight],
+            duration: 300,
+            ease: 'outCubic',
+            onUpdate: () => {
+              if (weightEl) {
+                weightEl.textContent = formatAnimatedWeight(
+                  counter.value,
+                  decimals
+                );
+              }
+            },
+            onComplete: () => {
+              if (weightEl) {
+                weightEl.textContent = `${record.newWeight}kg`;
+              }
+            },
+          },
+          200
+        );
+
+      return () => {
+        if (weightEl) {
+          weightEl.textContent = `${record.newWeight}kg`;
+        }
+      };
+    });
+
+    scopeRef.current = scope;
+    return () => {
+      scope.revert();
+      scopeRef.current = null;
+    };
+  }, [record]);
+
   return (
     <Dialog
       open={!!record}
@@ -25,23 +243,52 @@ export function NewRecordModal({ record, onClose }: NewRecordModalProps) {
     >
       <DialogContent className="surface border-border/60 w-[calc(100%-2rem)] max-w-sm rounded-2xl p-6 text-center sm:w-full">
         {record && (
-          <div className="space-y-5">
+          <div ref={contentRef} className="space-y-5">
             <div className="flex flex-col items-center gap-3">
-              <div className="bg-primary/10 ring-primary/20 relative flex h-16 w-16 items-center justify-center rounded-full ring-1">
-                <Trophy className="text-primary h-8 w-8" aria-hidden="true" />
-                <Sparkles
-                  className="text-primary absolute -top-1 -right-1 h-4 w-4"
+              <div className="relative flex h-16 w-16 items-center justify-center">
+                <span
                   aria-hidden="true"
+                  data-pr-ring
+                  className="border-primary/50 pointer-events-none absolute inset-0 rounded-full border-2 opacity-0"
                 />
+                {BURST_PARTICLES.map((particle, idx) => (
+                  <span
+                    key={idx}
+                    aria-hidden="true"
+                    data-pr-particle
+                    className="bg-primary pointer-events-none absolute rounded-full opacity-0"
+                    style={{ width: particle.size, height: particle.size }}
+                  />
+                ))}
+                <button
+                  type="button"
+                  data-pr-trophy
+                  onClick={() => scopeRef.current?.methods.celebrate?.()}
+                  aria-label="Replay personal record celebration"
+                  className="bg-primary/10 ring-primary/20 focus-visible:ring-primary relative flex h-16 w-16 cursor-pointer items-center justify-center rounded-full ring-1 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                >
+                  <Trophy className="text-primary h-8 w-8" aria-hidden="true" />
+                  <Sparkles
+                    data-pr-sparkle
+                    className="text-primary absolute -top-1 -right-1 h-4 w-4"
+                    aria-hidden="true"
+                  />
+                </button>
               </div>
 
-              <Badge className="bg-primary text-primary-foreground gap-1 px-2.5 py-0.5 font-mono text-[10px] tracking-widest uppercase">
+              <Badge
+                data-pr-badge
+                className="bg-primary text-primary-foreground gap-1 px-2.5 py-0.5 font-mono text-[10px] tracking-widest uppercase"
+              >
                 <TrendingUp className="h-3 w-3" aria-hidden="true" />
                 New Personal Record
               </Badge>
             </div>
 
-            <DialogHeader className="items-center text-center sm:text-center">
+            <DialogHeader
+              data-pr-header
+              className="items-center text-center sm:text-center"
+            >
               <DialogTitle className="font-display text-2xl font-bold tracking-tight">
                 Congrats! New Record
               </DialogTitle>
@@ -70,16 +317,19 @@ export function NewRecordModal({ record, onClose }: NewRecordModalProps) {
               </div>
 
               <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                <div className="border-border/50 bg-background/70 rounded-lg border px-3 py-2.5">
+                <div
+                  data-pr-prev
+                  className="border-border/50 bg-background/70 rounded-lg border px-3 py-2.5"
+                >
                   <div className="text-muted-foreground font-mono text-[10px] tracking-widest uppercase">
                     Previous
                   </div>
-                  <div className="font-display text-muted-foreground mt-1 text-lg font-bold">
+                  <div className="font-display text-muted-foreground mt-1 text-lg font-bold tabular-nums">
                     {record.previousWeight}kg
                   </div>
                 </div>
 
-                <div className="flex flex-col items-center gap-1">
+                <div data-pr-delta className="flex flex-col items-center gap-1">
                   <ArrowRight
                     className="text-primary h-4 w-4"
                     aria-hidden="true"
@@ -89,11 +339,17 @@ export function NewRecordModal({ record, onClose }: NewRecordModalProps) {
                   </span>
                 </div>
 
-                <div className="border-primary/40 bg-primary/10 rounded-lg border px-3 py-2.5">
+                <div
+                  data-pr-new
+                  className="border-primary/40 bg-primary/10 rounded-lg border px-3 py-2.5"
+                >
                   <div className="text-primary font-mono text-[10px] tracking-widest uppercase">
                     New PR
                   </div>
-                  <div className="font-display text-foreground mt-1 text-xl font-bold">
+                  <div
+                    ref={newWeightRef}
+                    className="font-display text-foreground mt-1 text-xl font-bold tabular-nums"
+                  >
                     {record.newWeight}kg
                   </div>
                 </div>
