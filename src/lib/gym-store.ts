@@ -30,6 +30,12 @@ const SEED: Omit<Exercise, 'id' | 'createdAt'>[] = [
 const LEGACY_EX = 'ironlog.exercises.v1';
 const LEGACY_WO = 'ironlog.workouts.v1';
 const MIGRATED_FLAG = 'ironlog.migrated.v1';
+const STORE_STALE_TIME = 1000 * 60 * 5;
+export const WORKOUTS_PAGE_SIZE = 1000;
+
+const EMPTY_EXERCISES: Exercise[] = [];
+const EMPTY_WORKOUTS: WorkoutEntry[] = [];
+const EMPTY_REST_DAYS: RestDay[] = [];
 
 interface DbExercise {
   id: string;
@@ -168,46 +174,33 @@ async function ensureSeed(userId: string) {
   if (typeof window !== 'undefined') localStorage.setItem(seedKey, '1');
 }
 
+async function fetchExercises(userId: string): Promise<Exercise[]> {
+  await migrateLocalData(userId);
+  await ensureSeed(userId);
+  const { data, error } = await supabase
+    .from('exercises')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+  if (error || !data) return [];
+  return (data as DbExercise[]).map(fromDbEx);
+}
+
 export function useExercises() {
   const { user } = useAuth();
   const userId = user?.id ?? null;
-  const [items, setItems] = useState<Exercise[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const queryKey = ['exercises', userId] as const;
 
-  const refresh = useCallback(async () => {
-    if (!userId) {
-      setItems([]);
-      setIsLoading(false);
-      return;
-    }
-    const { data, error } = await supabase
-      .from('exercises')
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false });
-    if (!error && data) setItems((data as DbExercise[]).map(fromDbEx));
-  }, [userId]);
+  const { data: items = EMPTY_EXERCISES, isLoading } = useQuery({
+    queryKey,
+    queryFn: () => fetchExercises(userId!),
+    enabled: Boolean(userId),
+    staleTime: STORE_STALE_TIME,
+  });
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      if (!userId) {
-        setItems([]);
-        setIsLoading(false);
-        return;
-      }
-      setIsLoading(true);
-      await migrateLocalData(userId);
-      await ensureSeed(userId);
-      if (!cancelled) {
-        await refresh();
-        setIsLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, refresh]);
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: ['exercises', userId] });
 
   const addExercise = async (
     e: Omit<Exercise, 'id' | 'createdAt'>
@@ -223,13 +216,13 @@ export function useExercises() {
       })
       .select()
       .single();
-    await refresh();
+    await invalidate();
     if (error || !data) return;
     return fromDbEx(data as unknown as DbExercise);
   };
   const removeExercise = async (id: string) => {
     await supabase.from('exercises').delete().eq('id', id);
-    await refresh();
+    await invalidate();
   };
   const updateExercise = async (id: string, patch: Partial<Exercise>) => {
     const dbPatch: ExerciseDbPatch = {};
@@ -238,7 +231,7 @@ export function useExercises() {
       dbPatch.muscle_group = patch.muscleGroup;
     if (patch.notes !== undefined) dbPatch.notes = patch.notes;
     await supabase.from('exercises').update(dbPatch).eq('id', id);
-    await refresh();
+    await invalidate();
   };
 
   return {
@@ -246,7 +239,7 @@ export function useExercises() {
     addExercise,
     removeExercise,
     updateExercise,
-    isLoading,
+    isLoading: Boolean(userId) && isLoading,
   };
 }
 
@@ -254,61 +247,102 @@ interface UseWorkoutsOptions {
   limit?: number;
 }
 
-async function fetchWorkouts(
+export async function fetchWorkouts(
   userId: string,
   limit?: number
 ): Promise<WorkoutEntry[]> {
-  let query = supabase
-    .from('workouts')
-    .select('*')
-    .eq('user_id', userId)
-    .order('date', { ascending: false })
-    .order('created_at', { ascending: false });
-
-  if (limit !== undefined) {
-    query = query.limit(limit);
+  if (limit !== undefined && limit <= WORKOUTS_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from('workouts')
+      .select('*')
+      .eq('user_id', userId)
+      .order('date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(limit);
+    if (error || !data) return [];
+    return (data as unknown as DbWorkout[]).map(fromDbWo);
   }
 
-  const { data, error } = await query;
-  if (error || !data) return [];
-  return (data as unknown as DbWorkout[]).map(fromDbWo);
+  const allRows: DbWorkout[] = [];
+  let from = 0;
+
+  while (true) {
+    const remaining = limit !== undefined ? limit - allRows.length : undefined;
+    const batchSize =
+      remaining !== undefined
+        ? Math.min(WORKOUTS_PAGE_SIZE, remaining)
+        : WORKOUTS_PAGE_SIZE;
+    if (batchSize <= 0) break;
+
+    const { data, error } = await supabase
+      .from('workouts')
+      .select('*')
+      .eq('user_id', userId)
+      .order('date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, from + batchSize - 1);
+
+    if (error || !data || data.length === 0) break;
+
+    allRows.push(...(data as unknown as DbWorkout[]));
+    if (data.length < batchSize) break;
+    if (limit !== undefined && allRows.length >= limit) break;
+    from += data.length;
+  }
+
+  return allRows.map(fromDbWo);
+}
+
+export async function fetchWorkoutCount(userId: string): Promise<number> {
+  const { count, error } = await supabase
+    .from('workouts')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId);
+
+  if (error) return 0;
+  return count ?? 0;
+}
+
+export function useWorkoutCount() {
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+
+  const { data: totalSessions = 0, isLoading } = useQuery({
+    queryKey: ['workout-count', userId] as const,
+    queryFn: () => fetchWorkoutCount(userId!),
+    enabled: Boolean(userId),
+    staleTime: STORE_STALE_TIME,
+  });
+
+  return {
+    totalSessions,
+    isLoading: Boolean(userId) && isLoading,
+  };
 }
 
 export function useWorkouts(options: UseWorkoutsOptions = {}) {
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const { limit } = options;
-  const [items, setItems] = useState<WorkoutEntry[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const queryClient = useQueryClient();
 
-  const refresh = useCallback(async () => {
-    if (!userId) {
-      setItems([]);
-      setIsLoading(false);
-      return;
+  const { data: items = EMPTY_WORKOUTS, isLoading } = useQuery({
+    queryKey: ['workouts', userId, limit ?? null] as const,
+    queryFn: () => fetchWorkouts(userId!, limit),
+    enabled: Boolean(userId),
+    staleTime: STORE_STALE_TIME,
+  });
+
+  const invalidateWorkouts = async (includeCount = false) => {
+    await queryClient.invalidateQueries({ queryKey: ['workouts', userId] });
+    if (includeCount) {
+      await queryClient.invalidateQueries({
+        queryKey: ['workout-count', userId],
+      });
     }
-    setItems(await fetchWorkouts(userId, limit));
-    setIsLoading(false);
-  }, [userId, limit]);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      if (!userId) {
-        setItems([]);
-        setIsLoading(false);
-        return;
-      }
-      setIsLoading(true);
-      const rows = await fetchWorkouts(userId, limit);
-      if (cancelled) return;
-      setItems(rows);
-      setIsLoading(false);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, limit]);
+  };
 
   const addWorkout = async (w: Omit<WorkoutEntry, 'id' | 'createdAt'>) => {
     if (!userId) return;
@@ -320,7 +354,7 @@ export function useWorkouts(options: UseWorkoutsOptions = {}) {
       note: w.note ?? null,
     });
     if (error) throw error;
-    await refresh();
+    await invalidateWorkouts(true);
   };
   const getExerciseMaxWeight = useCallback(
     async (exerciseId: string): Promise<number | null> => {
@@ -331,7 +365,7 @@ export function useWorkouts(options: UseWorkoutsOptions = {}) {
   );
   const removeWorkout = async (id: string) => {
     await supabase.from('workouts').delete().eq('id', id);
-    await refresh();
+    await invalidateWorkouts(true);
   };
   const updateWorkout = async (
     id: string,
@@ -347,7 +381,7 @@ export function useWorkouts(options: UseWorkoutsOptions = {}) {
       .update(dbPatch)
       .eq('id', id);
     if (error) throw error;
-    await refresh();
+    await invalidateWorkouts(false);
   };
 
   return {
@@ -356,7 +390,7 @@ export function useWorkouts(options: UseWorkoutsOptions = {}) {
     getExerciseMaxWeight,
     removeWorkout,
     updateWorkout,
-    isLoading,
+    isLoading: Boolean(userId) && isLoading,
   };
 }
 
@@ -376,15 +410,25 @@ interface DbRestDay {
 }
 
 async function fetchRestDays(userId: string): Promise<RestDay[]> {
-  const { data, error } = await supabase
-    .from('rest_days')
-    .select('*')
-    .eq('user_id', userId)
-    .order('date', { ascending: false });
+  const allRows: DbRestDay[] = [];
+  let from = 0;
 
-  if (error || !data) return [];
+  while (true) {
+    const { data, error } = await supabase
+      .from('rest_days')
+      .select('*')
+      .eq('user_id', userId)
+      .order('date', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, from + WORKOUTS_PAGE_SIZE - 1);
 
-  return (data as DbRestDay[]).map((r) => ({
+    if (error || !data || data.length === 0) break;
+    allRows.push(...(data as DbRestDay[]));
+    if (data.length < WORKOUTS_PAGE_SIZE) break;
+    from += data.length;
+  }
+
+  return allRows.map((r) => ({
     id: r.id,
     date: r.date,
     note: r.note ?? undefined,
@@ -395,37 +439,17 @@ async function fetchRestDays(userId: string): Promise<RestDay[]> {
 export function useRestDays() {
   const { user } = useAuth();
   const userId = user?.id ?? null;
-  const [items, setItems] = useState<RestDay[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const queryClient = useQueryClient();
 
-  const refresh = useCallback(async () => {
-    if (!userId) {
-      setItems([]);
-      setIsLoading(false);
-      return;
-    }
-    setItems(await fetchRestDays(userId));
-    setIsLoading(false);
-  }, [userId]);
+  const { data: items = EMPTY_REST_DAYS, isLoading } = useQuery({
+    queryKey: ['rest-days', userId] as const,
+    queryFn: () => fetchRestDays(userId!),
+    enabled: Boolean(userId),
+    staleTime: STORE_STALE_TIME,
+  });
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      if (!userId) {
-        setItems([]);
-        setIsLoading(false);
-        return;
-      }
-      setIsLoading(true);
-      const rows = await fetchRestDays(userId);
-      if (cancelled) return;
-      setItems(rows);
-      setIsLoading(false);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: ['rest-days', userId] });
 
   const addRestDay = async (date: Date | string, note?: string) => {
     if (!userId) return;
@@ -441,7 +465,7 @@ export function useRestDays() {
         { onConflict: 'user_id,date' }
       )
       .throwOnError();
-    await refresh();
+    await invalidate();
   };
 
   const removeRestDay = async (date: string) => {
@@ -452,10 +476,15 @@ export function useRestDays() {
       .eq('user_id', userId)
       .eq('date', date)
       .throwOnError();
-    await refresh();
+    await invalidate();
   };
 
-  return { restDays: items, addRestDay, removeRestDay, isLoading };
+  return {
+    restDays: items,
+    addRestDay,
+    removeRestDay,
+    isLoading: Boolean(userId) && isLoading,
+  };
 }
 
 // ─── useUserProfile ───────────────────────────────────────────────────────────

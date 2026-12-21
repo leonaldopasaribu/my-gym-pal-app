@@ -2,21 +2,11 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LevelCard } from './LevelCard';
 
-const mockUseWorkouts = vi.fn();
+const mockUseWorkoutCount = vi.fn();
 
 vi.mock('@/lib/gym-store', () => ({
-  useWorkouts: () => mockUseWorkouts(),
+  useWorkoutCount: () => mockUseWorkoutCount(),
 }));
-
-function makeWorkouts(count: number) {
-  return Array.from({ length: count }, (_, i) => ({
-    id: `w-${i}`,
-    exerciseId: 'ex-1',
-    date: '2026-12-01',
-    sets: [{ id: 's-1', reps: 10, weight: 40 }],
-    createdAt: 1700000000000 + i,
-  }));
-}
 
 function mockMatchMedia(matches: boolean) {
   Object.defineProperty(window, 'matchMedia', {
@@ -36,14 +26,14 @@ function mockMatchMedia(matches: boolean) {
 
 describe('LevelCard', () => {
   beforeEach(() => {
-    mockUseWorkouts.mockReset();
+    mockUseWorkoutCount.mockReset();
     Element.prototype.scrollTo = vi.fn();
   });
 
-  it('should render rank badge button and accessible progressbar when workouts are loaded', () => {
+  it('should render rank badge button and accessible progressbar when workout count is loaded', () => {
     mockMatchMedia(false);
-    mockUseWorkouts.mockReturnValue({
-      workouts: makeWorkouts(35),
+    mockUseWorkoutCount.mockReturnValue({
+      totalSessions: 35,
       isLoading: false,
     });
 
@@ -61,8 +51,8 @@ describe('LevelCard', () => {
 
   it('should show final session count immediately when user prefers reduced motion', () => {
     mockMatchMedia(true);
-    mockUseWorkouts.mockReturnValue({
-      workouts: makeWorkouts(65),
+    mockUseWorkoutCount.mockReturnValue({
+      totalSessions: 65,
       isLoading: false,
     });
 
@@ -71,5 +61,22 @@ describe('LevelCard', () => {
     expect(screen.getByRole('heading', { name: 'Iron' })).toBeInTheDocument();
     expect(screen.getByText('65')).toBeInTheDocument();
     expect(screen.getByText('35 sessions to go')).toBeInTheDocument();
+  });
+
+  it('should display total sessions beyond 1000 with Olympian rank when user surpasses 1000 sessions', () => {
+    mockMatchMedia(true);
+    mockUseWorkoutCount.mockReturnValue({
+      totalSessions: 1245,
+      isLoading: false,
+    });
+
+    render(<LevelCard />);
+
+    expect(
+      screen.getByRole('heading', { name: 'Olympian' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('1245')).toBeInTheDocument();
+    expect(screen.getByText('MAX')).toBeInTheDocument();
+    expect(screen.getByText('Max Rank Achieved')).toBeInTheDocument();
   });
 });
