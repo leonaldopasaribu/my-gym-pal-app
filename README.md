@@ -120,9 +120,7 @@ Notes on the current rule set:
 
 - `react/only-export-components` is disabled for `src/components/ui/**` and
   `src/hooks/**` (override in `.oxlintrc.json`) because shadcn/ui components
-  intentionally co-export variants/hooks (e.g. `buttonVariants`, `useSidebar`).
-- A single `oxlint-disable-next-line` lives in `src/components/ui/carousel.tsx`
-  where the embla instance is handed back to the parent via the `setApi` prop.
+  intentionally co-export variants/hooks (e.g. `buttonVariants`).
 
 ## 📦 Build
 
@@ -134,10 +132,10 @@ npm run preview        # preview the production build locally
 
 ## 📁 Project Structure (high-level)
 
-- `gym-types.ts` - Core type definitions (`WorkoutSet`, `MuscleGroup`, etc.)
-- `gym-store.ts` - Repository-pattern data layer (fetch/mutate against Supabase)
-- `components/` - `WorkoutLogger`, `PRDashboard`, `MuscleBalanceCard`, `LevelCard`, `WorkoutShareCard`, `AICoach`, and more
-- `hooks/` - Custom hooks such as `useLastSession`, `useIsMobile`
+- `lib/gym-types.ts` - Core type definitions (`WorkoutSet`, `MuscleGroup`, etc.)
+- `lib/store/` - Modular TanStack Query + `useMutation` domain stores (`exercises`, `workouts`, `rest-days`, `profile`, `workout-math`, `query-keys`), re-exported via `lib/gym-store.ts`
+- `components/` - Shared UI & domain components (`AppHeader`, `AppFooter`, `AppErrorBoundary`, `ShareProgressDialog`, `MuscleGroupPicker`, and minimal shadcn/ui primitives)
+- `hooks/` - Custom hooks such as `useAuth` and `useIsMobile`
 
 ## 📝 Development Notes
 
