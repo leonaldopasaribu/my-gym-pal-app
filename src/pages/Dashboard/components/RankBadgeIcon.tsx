@@ -12,7 +12,8 @@ export type RankTierId =
   | 'alpha'
   | 'legend'
   | 'goat'
-  | 'olympia';
+  | 'olympia'
+  | 'titan';
 
 interface RankBadgeIconProps extends Omit<
   ImgHTMLAttributes<HTMLImageElement>,

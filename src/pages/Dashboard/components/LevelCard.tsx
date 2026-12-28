@@ -6,7 +6,7 @@ import { createTimeline } from 'animejs/timeline';
 import { stagger } from 'animejs/utils';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useWorkouts } from '@/lib/gym-store';
+import { useWorkoutCount } from '@/lib/gym-store';
 import { Shield } from 'lucide-react';
 import { RankBadgeIcon, type RankTierId } from './RankBadgeIcon';
 
@@ -93,8 +93,15 @@ const TIERS: readonly RankTier[] = [
     id: 'olympia',
     label: 'Olympian',
     min: 1000,
-    max: Infinity,
+    max: 1499,
     description: 'The ultimate peak. Pantheon of gods.',
+  },
+  {
+    id: 'titan',
+    label: 'Titan',
+    min: 1500,
+    max: Infinity,
+    description: 'Beyond mortal limits. Built like a force of nature.',
   },
 ];
 
@@ -108,16 +115,15 @@ function getProgress(n: number, tier: (typeof TIERS)[number]) {
 }
 
 export function LevelCard() {
-  const { workouts, isLoading } = useWorkouts();
+  const { totalSessions, isLoading } = useWorkoutCount();
   const cardRef = useRef<HTMLDivElement>(null);
   const scopeRef = useRef<Scope | null>(null);
   const sessionsCountRef = useRef<HTMLSpanElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef<HTMLDivElement>(null);
 
-  const { tier, nextTier, totalSessions, progress, sessionsToNext, activeIdx } =
+  const { tier, nextTier, progress, sessionsToNext, activeIdx } =
     useMemo(() => {
-      const totalSessions = workouts.length;
       const tier = getTier(totalSessions);
       const activeIdx = TIERS.findIndex((t) => t.id === tier.id);
       const nextTier =
@@ -127,12 +133,11 @@ export function LevelCard() {
       return {
         tier,
         nextTier,
-        totalSessions,
         progress,
         sessionsToNext,
         activeIdx,
       };
-    }, [workouts]);
+    }, [totalSessions]);
 
   // Auto-scroll active tier ke tengah
   useEffect(() => {
