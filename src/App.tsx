@@ -9,8 +9,8 @@ import {
 } from 'react-router-dom';
 import { ThemeProvider } from 'next-themes';
 import { Toaster as Sonner } from '@/components/ui/sonner';
-import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { AppErrorBoundary } from '@/components/AppErrorBoundary';
 import { AuthProvider, useAuth } from '@/hooks/use-auth.tsx';
 import { Loading } from './components/ui/loading.tsx';
 import { ROUTE_URL } from './constants/route-url.ts';
@@ -153,11 +153,12 @@ const App = () => (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
         <TooltipProvider>
-          <Toaster />
           <Sonner position="top-center" />
           <BrowserRouter>
             <ScrollToTop />
-            <AppRoutes />
+            <AppErrorBoundary>
+              <AppRoutes />
+            </AppErrorBoundary>
           </BrowserRouter>
         </TooltipProvider>
       </ThemeProvider>
